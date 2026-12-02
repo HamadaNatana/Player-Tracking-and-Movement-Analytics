@@ -9,6 +9,7 @@ the result, never to fit it. Saves the centers so later steps can label any play
 
 import argparse
 import json
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -17,45 +18,21 @@ import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 
+# Keep direct invocation (python k-means/k-means.py) working from any directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from soccer_demo.team_colors import (
+    GRASS_HUE, GRASS_MIN_SATURATION, MIN_PIXELS, MIN_ROWS, TORSO_X, TORSO_Y,
+    crop_color, fit_teams, nearest_team, torso_crop,
+)
+
 LABEL_FILE = "Labels-GameState.json"
 PLAYER_CATEGORY = 1  # categories: 1 player, 2 goalkeeper, 3 referee, 4 ball, 7 other
 SIDES = {"left": 0, "right": 1}
-TORSO_X = (0.2, 0.8)  # fraction of box width kept for the torso crop
-TORSO_Y = (0.15, 0.55)  # fraction of box height kept (below head, above shorts)
-GRASS_HUE = (35, 85)  # OpenCV hue range treated as grass
-GRASS_MIN_SATURATION = 50
-MIN_PIXELS = 20  # fewer non-grass pixels than this: use the whole crop
-MIN_ROWS = 40  # fewer player colors than this in a sequence: skip it
 ACCURACY_TARGET = 0.95  # PRD team-assignment target
 SILHOUETTE_TARGET = 0.5  # PRD clustering target
 SCAN_KS = range(1, 7)
 PREVIEW_SIZE = (32, 48)  # width, height of each preview crop
 PREVIEW_PER_TEAM = 12
-
-
-def torso_crop(image, box):
-    """Return the torso region of a pixel box (x1, y1, x2, y2), or None if too small."""
-    x1, y1, x2, y2 = box
-    width, height = x2 - x1, y2 - y1
-    left = max(0, int(round(x1 + TORSO_X[0] * width)))
-    right = min(image.shape[1], int(round(x1 + TORSO_X[1] * width)))
-    top = max(0, int(round(y1 + TORSO_Y[0] * height)))
-    bottom = min(image.shape[0], int(round(y1 + TORSO_Y[1] * height)))
-    if right - left < 4 or bottom - top < 4:
-        return None
-    return image[top:bottom, left:right]
-
-
-def crop_color(crop, grass_filter=True):
-    """Median Lab color of a crop (OpenCV 8-bit Lab), ignoring grass-colored pixels."""
-    lab = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB).reshape(-1, 3)
-    if grass_filter:
-        hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV).reshape(-1, 3)
-        grass = ((hsv[:, 0] >= GRASS_HUE[0]) & (hsv[:, 0] <= GRASS_HUE[1])
-                 & (hsv[:, 1] >= GRASS_MIN_SATURATION))
-        if (~grass).sum() >= MIN_PIXELS:
-            lab = lab[~grass]
-    return np.median(lab, axis=0)
 
 
 def load_sequence(sequence_dir, sample_every, min_box_height, grass_filter, keep_previews):
@@ -98,39 +75,6 @@ def load_sequence(sequence_dir, sample_every, min_box_height, grass_filter, keep
                 previews.append(cv2.resize(crop, PREVIEW_SIZE))
     return (np.array(colors), np.array(sides, dtype=int), np.array(tracks, dtype=int),
             previews, unreadable)
-
-
-def fit_teams(colors, trim):
-    """Fit k=2 K-Means, drop the farthest `trim` fraction of rows, refit.
-
-    Returns None if the sequence has too few or too uniform colors. Team 0 is the
-    darker center (lower L) so labels stay the same from run to run.
-    """
-    if len(colors) < MIN_ROWS or len(np.unique(colors, axis=0)) < 2:
-        return None
-    model = KMeans(n_clusters=2, n_init=10, random_state=0).fit(colors)
-    kept = colors
-    if trim > 0:
-        distance = np.linalg.norm(colors - model.cluster_centers_[model.labels_], axis=1)
-        mask = distance <= np.quantile(distance, 1 - trim)
-        if mask.sum() >= MIN_ROWS:
-            kept = colors[mask]
-            model = KMeans(n_clusters=2, init=model.cluster_centers_, n_init=1).fit(kept)
-    if len(set(model.labels_)) < 2:
-        return None
-    order = np.argsort(model.cluster_centers_[:, 0])
-    labels = np.argsort(order)[model.labels_]
-    return {
-        "centers": model.cluster_centers_[order],
-        "kept": kept,
-        "labels": labels,
-        "silhouette": float(silhouette_score(kept, labels)),
-    }
-
-
-def nearest_team(colors, centers):
-    """Team 0 or 1 for each color: whichever center is closer."""
-    return np.linalg.norm(colors[:, None, :] - centers[None, :, :], axis=2).argmin(axis=1)
 
 
 def score_teams(predicted, sides, tracks):

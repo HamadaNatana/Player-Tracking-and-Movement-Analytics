@@ -5,3 +5,4 @@ numpy==2.5.3
 PyYAML==6.0.3
 opencv-python==5.0.0.93
 lap==0.5.13
+scikit-learn==1.9.1
