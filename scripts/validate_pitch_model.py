@@ -37,7 +37,7 @@ def main(argv=None):
         landmarks = load_landmarks()
         predictions = predict_landmarks(model, frame, landmarks, device=args.device)
         homography, calibration = estimate_homography(predictions, landmarks)
-        print(json.dumps({
+        report = {
             "image": str(args.image),
             "model": str(args.model),
             "device": args.device,
@@ -45,7 +45,9 @@ def main(argv=None):
             "predictions": predictions,
             "calibration": calibration,
             "homography_image_to_pitch": homography.tolist() if homography is not None else None,
-        }, indent=2, allow_nan=False))
+        }
+        print(json.dumps(report, indent=2, allow_nan=False))
+        return 0 if calibration["valid"] else 2
     except (OSError, ValueError, RuntimeError, ImportError, KeyError, TypeError) as exc:
         print(f"validate_pitch_model: {exc}", file=sys.stderr)
         return 1

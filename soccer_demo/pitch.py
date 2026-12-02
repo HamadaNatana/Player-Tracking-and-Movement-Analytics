@@ -11,6 +11,8 @@ DEFAULT_LANDMARKS = Path(__file__).resolve().parents[1] / "data/pitchpose/landma
 MIN_LANDMARK_CONFIDENCE = 0.25
 PITCH_OBJECT_CONFIDENCE = 0.001
 RANSAC_THRESHOLD_METERS = 1.5
+MIN_RANSAC_INLIERS = 6
+MIN_PITCH_SPREAD_METERS = 3.0
 
 
 def load_landmarks(path=DEFAULT_LANDMARKS):
@@ -101,9 +103,12 @@ def predict_landmarks(model, frame, landmarks, device="mps", imgsz=640):
 
 
 def estimate_homography(predictions, landmarks, threshold_m=RANSAC_THRESHOLD_METERS,
-                        min_inliers=4, min_confidence=MIN_LANDMARK_CONFIDENCE):
+                        min_inliers=MIN_RANSAC_INLIERS,
+                        min_confidence=MIN_LANDMARK_CONFIDENCE,
+                        min_pitch_spread_m=MIN_PITCH_SPREAD_METERS):
     """Estimate image-pixel to pitch-meter homography; return diagnostics if unusable."""
-    if threshold_m <= 0 or min_inliers < 4 or not 0 <= min_confidence <= 1:
+    if (threshold_m <= 0 or min_inliers < 4 or not 0 <= min_confidence <= 1
+            or min_pitch_spread_m <= 0):
         raise ValueError("invalid homography estimation settings")
     coordinates = {landmark["name"]: (landmark["x_m"], landmark["y_m"])
                    for landmark in landmarks}
@@ -119,7 +124,7 @@ def estimate_homography(predictions, landmarks, threshold_m=RANSAC_THRESHOLD_MET
         "valid": False,
     }
     if len(pairs) < min_inliers:
-        diagnostics["reason"] = "fewer_than_four_confident_landmarks"
+        diagnostics["reason"] = "fewer_than_required_confident_landmarks"
         return None, diagnostics
 
     source = np.asarray([pair[0][key] for pair in pairs for key in ("x_px", "y_px")],
@@ -147,7 +152,12 @@ def estimate_homography(predictions, landmarks, threshold_m=RANSAC_THRESHOLD_MET
         median_reprojection_error_m=float(np.median(errors)) if len(errors) else None,
     )
     if diagnostics["inliers"] < min_inliers:
-        diagnostics["reason"] = "fewer_than_four_ransac_inliers"
+        diagnostics["reason"] = "fewer_than_required_ransac_inliers"
+        return None, diagnostics
+    pitch_spread = np.ptp(target[inliers], axis=0)
+    diagnostics["inlier_pitch_spread_m"] = pitch_spread.tolist()
+    if np.min(pitch_spread) < min_pitch_spread_m:
+        diagnostics["reason"] = "ransac_inliers_have_insufficient_pitch_spread"
         return None, diagnostics
     diagnostics["valid"] = True
     return matrix, diagnostics

@@ -42,16 +42,17 @@ class PitchTests(unittest.TestCase):
     def test_homography_maps_pixels_to_pitch_meters(self):
         landmarks = [
             {"index": index, "name": str(index), "x_m": target[0], "y_m": target[1]}
-            for index, target in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)))
+            for index, target in enumerate(
+                ((-4, -4), (4, -4), (4, 4), (-4, 4), (0, -4), (0, 4)))
         ]
-        pixels = ((10, 20), (110, 20), (110, 120), (10, 120))
+        pixels = ((10, 20), (110, 20), (110, 120), (10, 120), (60, 20), (60, 120))
         predictions = [
             {"name": str(index), "x_px": point[0], "y_px": point[1], "confidence": 0.9}
             for index, point in enumerate(pixels)
         ]
         homography, diagnostics = estimate_homography(predictions, landmarks)
         self.assertTrue(diagnostics["valid"])
-        self.assertEqual(diagnostics["inliers"], 4)
+        self.assertEqual(diagnostics["inliers"], 6)
         np.testing.assert_allclose(project_point((60, 70), homography), [0, 0], atol=1e-5)
 
     def test_homography_rejects_collinear_landmarks(self):
@@ -63,7 +64,7 @@ class PitchTests(unittest.TestCase):
             {"name": str(i), "x_px": float(i * 10), "y_px": 5.0, "confidence": 0.9}
             for i in range(4)
         ]
-        homography, diagnostics = estimate_homography(predictions, landmarks)
+        homography, diagnostics = estimate_homography(predictions, landmarks, min_inliers=4)
         self.assertIsNone(homography)
         self.assertEqual(diagnostics["reason"], "landmarks_do_not_span_a_plane")
 
@@ -72,7 +73,7 @@ class PitchTests(unittest.TestCase):
         homography, diagnostics = estimate_homography([], landmarks)
         self.assertIsNone(homography)
         self.assertFalse(diagnostics["valid"])
-        self.assertEqual(diagnostics["reason"], "fewer_than_four_confident_landmarks")
+        self.assertEqual(diagnostics["reason"], "fewer_than_required_confident_landmarks")
 
     def test_frame_record_projects_player_foot_point_only_when_calibration_present(self):
         boxes = SimpleNamespace(xyxy=[[2, 3, 10, 15]], conf=[0.9], cls=[0])

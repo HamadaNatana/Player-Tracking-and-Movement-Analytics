@@ -116,8 +116,8 @@ python scripts/validate_pitch_model.py --image some_frame.jpg --model best.pt
 ```
 
 The report includes the detected landmark names and confidence, homography
-inlier count, and median reprojection error. A frame with fewer than four
-confident, well-spread landmarks has no usable homography.
+inlier count, and median reprojection error. A frame needs at least six
+confident, well-spread RANSAC inliers to be used for homography.
 
 Normalization duplicates or drops frames to create 30 fps video. It preserves
 dimensions and approximately preserves duration, within frame quantization. All
