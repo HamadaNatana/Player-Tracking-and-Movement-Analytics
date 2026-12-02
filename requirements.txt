@@ -1,3 +1,6 @@
-ultralytics
-PyYAML
-opencv-python
+ultralytics==8.4.175
+torch==2.14.1
+torchvision==0.29.1
+numpy==2.5.3
+PyYAML==6.0.3
+opencv-python==5.0.0.93
