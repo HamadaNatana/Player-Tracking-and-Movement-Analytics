@@ -1,20 +1,13 @@
-from ultralytics import YOLO
-import cv2
+from pathlib import Path
+import json
 
-model = YOLO("best.pt")
+path = Path("data/pitchpose/landmarks.json")
+landmarks = json.loads(path.read_text())
 
-image_path = "SNGS-021_000346.jpg"
-
-r = model.predict(
-    image_path,
-    imgsz=960,
-    conf=0.001,
-    verbose=False
-)[0]
-
-annotated = r.plot(
-    kpt_radius=8,
-    kpt_line=False
-)
-
-cv2.imwrite("pitch_keypoint_test.jpg", annotated)
+for item in landmarks:
+    print(
+        item["index"],
+        item["name"],
+        item["x_m"],
+        item["y_m"]
+    )
