@@ -1,6 +1,7 @@
 """Single-frame MPS detection with a persistent CPU BoT-SORT tracker."""
 
 from collections import Counter
+from importlib.metadata import version
 import json
 import math
 import time
@@ -41,11 +42,12 @@ def frame_record(frame_index, timestamp, boxes, tracks, names, width, height):
     return {"frame_index": frame_index, "timestamp_seconds": timestamp, "detections": detections}
 
 
-def export_tracks(video, checkpoint, output, report, max_frames=None):
+def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filter=True):
     import cv2
     import torch
     from ultralytics import YOLO
     from ultralytics.trackers.bot_sort import BOTSORT
+    from .teams import assign_teams, sample_jerseys
 
     started = time.perf_counter()
     metadata = report["input"]
@@ -62,6 +64,7 @@ def export_tracks(video, checkpoint, output, report, max_frames=None):
     target = min(max_frames, metadata["frame_count"]) if max_frames else metadata["frame_count"]
     counts = Counter(frames=0, detections=0, empty_frames=0, detections_without_id=0)
     classes_seen, tracks_seen = Counter(), Counter()
+    last_sample = {}
     partial = output / "observations.jsonl.partial"
     try:
         with partial.open("x") as stream:
@@ -84,6 +87,7 @@ def export_tracks(video, checkpoint, output, report, max_frames=None):
                 tracks = tracker.update(boxes, frame)
                 record = frame_record(frame_index, timestamp, boxes, tracks, names,
                                       metadata["width"], metadata["height"])
+                sample_jerseys(frame, record, last_sample, grass_filter)
                 stream.write(json.dumps(record, allow_nan=False) + "\n")
                 counts["frames"] += 1
                 counts["detections"] += len(record["detections"])
@@ -106,8 +110,12 @@ def export_tracks(video, checkpoint, output, report, max_frames=None):
         capture.release()
         times.close()
     partial.replace(output / "observations.jsonl")
+    run_id = str(uuid4())
+    teams = assign_teams(output / "observations.jsonl", run_id, grass_filter)
+    write_json(output / "teams.json", teams)
+    print(f"Team assignment: {teams['status']}; coverage={teams['metrics']['assignment_coverage']}", flush=True)
     summary = {
-        "schema_version": 1, "stage": "tracked_observations", "run_id": str(uuid4()),
+        "schema_version": 1, "stage": "team_assigned_observations", "run_id": run_id,
         "input": metadata, "model": {**report["model"], "confidence_threshold": 0.1, "iou_threshold": 0.7},
         "tracker": TRACKER_CONFIG,
         "conventions": {
@@ -115,14 +123,16 @@ def export_tracks(video, checkpoint, output, report, max_frames=None):
             "timestamp_seconds": "source presentation timestamp in seconds (not wall time)",
             "bbox_xyxy": "float pixels: left, top, right, bottom; origin top-left; clipped to image bounds",
             "track_id": "run-local identity, not a real player identity; null means unassigned",
-            "jersey_color_lab": "null until jersey sampling is implemented",
+            "jersey_color_lab": "sampled OpenCV 8-bit Lab (L,a,b); null means unsampled or unusable",
             "observations": "one JSON line per frame, including frames with an empty detections list",
         },
         "processing": {**counts, "unique_tracks": len(tracks_seen),
                        "tracks_seen_multiple_frames": sum(n > 1 for n in tracks_seen.values()),
                        "detections_by_class": dict(classes_seen),
                        "complete_clip": target == metadata["frame_count"], "max_frames": max_frames},
-        "versions": report["versions"], "preflight_runtime_seconds": report["runtime_seconds"],
+        "team_assignment": {"status": teams["status"], **teams["metrics"], **teams["configuration"]},
+        "versions": {**report["versions"], "scikit-learn": version("scikit-learn")},
+        "preflight_runtime_seconds": report["runtime_seconds"],
         "runtime_seconds": time.perf_counter() - started,
     }
     write_json(output / "summary.json", summary)

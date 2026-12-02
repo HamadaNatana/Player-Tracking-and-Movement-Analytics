@@ -180,7 +180,7 @@ class RuntimeTests(unittest.TestCase):
             ], check=True)
             metadata = probe_video(video)
             (cache / "summary.json").write_text(json.dumps({
-                "schema_version": 1, "input": metadata, "processing": {"frames": 5}}))
+                "schema_version": 1, "run_id": "fixture", "input": metadata, "processing": {"frames": 5}}))
             records = []
             for index in range(5):
                 detections = [] if index == 1 else [{
@@ -238,7 +238,9 @@ raise SystemExit(main(sys.argv[1:]))
             self.assertEqual(observations.read_bytes(), before)
             checkpoint = root / "unused.pt"
             checkpoint.write_bytes(b"unused")
-            def cached_export(video, model, output, report, limit):
+            grass_options = []
+            def cached_export(video, model, output, report, limit, grass_filter):
+                grass_options.append(grass_filter)
                 shutil.copy(cache / "summary.json", output / "summary.json")
                 shutil.copy(observations, output / "observations.jsonl")
                 return {"processing": {"frames": 5}}
@@ -246,7 +248,24 @@ raise SystemExit(main(sys.argv[1:]))
                     patch("soccer_demo.cli.export_tracks", side_effect=cached_export), redirect_stdout(io.StringIO()):
                 self.assertEqual(main(["--video", str(video), "--model", str(checkpoint),
                                        "--output", str(root / "combined")]), 0)
+                self.assertEqual(main(["--video", str(video), "--model", str(checkpoint),
+                                       "--output", str(root / "green-kits"), "--no-grass-filter"]), 0)
+            self.assertEqual(grass_options, [True, False])
             self.assertEqual((root / "combined" / "annotated.mp4").read_bytes(), container)
+            team_report = {"schema_version": 1, "run_id": "fixture",
+                           "assignments": {"7": {"team": "Team B"}}}
+            (cache / "teams.json").write_text(json.dumps(team_report))
+            result = subprocess.run([sys.executable, "-c", script, "--render-only", str(cache),
+                                     "--output", str(root / "team-rendered")],
+                                    capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotEqual((root / "team-rendered" / "annotated.mp4").read_bytes(), container)
+            team_report["run_id"] = "wrong-run"
+            (cache / "teams.json").write_text(json.dumps(team_report))
+            with self.assertRaisesRegex(ValueError, "do not match"):
+                render_cached(cache, root / "wrong-run")
+            team_report["run_id"] = "fixture"
+            (cache / "teams.json").write_text(json.dumps(team_report))
             original_popen = subprocess.Popen
             def failing_encoder(args, **kwargs):
                 if "rawvideo" in args:

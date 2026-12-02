@@ -19,11 +19,12 @@ def main(argv=None):
     parser.add_argument("--device", choices=("mps",), default="mps")
     parser.add_argument("--check-only", action="store_true", help="check runtime using one frame only")
     parser.add_argument("--max-frames", type=int, help="process only the first N frames")
+    parser.add_argument("--no-grass-filter", action="store_true", help="keep green pixels for green kits")
     parser.add_argument("--render-only", type=Path, metavar="RUN_DIRECTORY",
                         help="render cached observations without loading the model or using MPS")
     args = parser.parse_args(argv)
-    if args.render_only and (args.check_only or args.max_frames is not None):
-        parser.error("render-only cannot be combined with check-only or max-frames")
+    if args.render_only and (args.check_only or args.max_frames is not None or args.no_grass_filter):
+        parser.error("render-only cannot be combined with check-only, max-frames, or no-grass-filter")
     if args.max_frames is not None and args.max_frames <= 0:
         parser.error("max-frames must be positive")
     if not args.render_only and args.video is None:
@@ -51,7 +52,8 @@ def main(argv=None):
         args.output.mkdir(parents=True, exist_ok=False)
         (args.output / "runtime.json").write_text(json.dumps(report, indent=2) + "\n")
         if not args.check_only:
-            summary = export_tracks(args.video, args.model, args.output, report, args.max_frames)
+            summary = export_tracks(args.video, args.model, args.output, report, args.max_frames,
+                                    not args.no_grass_filter)
             destination = render_cached(args.output, args.output, args.video)
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
         print(f"soccer_demo: {exc}", file=sys.stderr)

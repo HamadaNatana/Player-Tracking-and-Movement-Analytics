@@ -12,11 +12,12 @@ from .io import timestamps
 from .runtime import probe_video
 
 
-# BGR colors indicate roles only; team colors arrive in the team-assignment increment.
+# Display colors distinguish assignments; they are not the measured jersey colors.
 ROLE_COLORS = {"player": (235, 235, 235), "goalkeeper": (220, 190, 130), "referee": (130, 210, 240)}
+TEAM_COLORS = {"Team A": (255, 180, 30), "Team B": (40, 150, 255)}
 
 
-def draw_detections(frame, detections):
+def draw_detections(frame, detections, assignments=None):
     import cv2
 
     height, width = frame.shape[:2]
@@ -36,6 +37,12 @@ def draw_detections(frame, detections):
         if identity is not None and (type(identity) is not int or identity <= 0):
             raise ValueError("cached track ID must be a positive integer or null")
         label = f"{role} #{identity}" if identity is not None else f"{role} ?"
+        if role == "player" and assignments is not None:
+            team = assignments.get(str(identity), {}).get("team", "unknown")
+            if team not in (*TEAM_COLORS, "unknown"):
+                raise ValueError("invalid cached team assignment")
+            color = TEAM_COLORS.get(team, ROLE_COLORS["player"])
+            label = f"{team} #{identity}" if identity is not None else "unknown ?"
         left, top = round(x1), round(y1)
         right, bottom = min(width - 1, round(x2)), min(height - 1, round(y2))
         cv2.rectangle(frame, (left, top), (right, bottom), color, thickness)
@@ -72,6 +79,19 @@ def draw_detections(frame, detections):
     return frame
 
 
+def draw_legend(frame):
+    import cv2
+
+    left = 12
+    for name, color in (*TEAM_COLORS.items(), ("unknown", ROLE_COLORS["player"])):
+        cv2.rectangle(frame, (left, frame.shape[0] - 29), (left + 15, frame.shape[0] - 14), color, -1)
+        cv2.putText(frame, name, (left + 20, frame.shape[0] - 15), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.5, (0, 0, 0), 3, cv2.LINE_AA)
+        cv2.putText(frame, name, (left + 20, frame.shape[0] - 15), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.5, color, 1, cv2.LINE_AA)
+        left += 120
+
+
 def render_cached(run_directory, output, video=None):
     """Encode one frame at a time; publish annotated.mp4 only after FFmpeg succeeds."""
     import cv2
@@ -83,6 +103,12 @@ def render_cached(run_directory, output, video=None):
     if summary.get("schema_version") != 1:
         raise ValueError("unsupported cached observation schema")
     metadata = summary["input"]
+    assignments = None
+    if (run_directory / "teams.json").is_file():
+        teams = json.loads((run_directory / "teams.json").read_text())
+        if teams.get("schema_version") != 1 or teams.get("run_id") != summary.get("run_id"):
+            raise ValueError("team assignments do not match the cached run")
+        assignments = teams["assignments"]
     video = video if video is not None else Path(metadata["path"])
     source = probe_video(video)
     if source["variable_frame_timing"]:
@@ -128,7 +154,9 @@ def render_cached(run_directory, output, video=None):
                             ok, frame = capture.read()
                             if not ok or frame is None or frame.shape[:2] != (height, width):
                                 raise RuntimeError(f"source video decode failed at frame {index}")
-                            draw_detections(frame, record["detections"])
+                            draw_detections(frame, record["detections"], assignments)
+                            if assignments is not None:
+                                draw_legend(frame)
                             encoder.stdin.write(frame.tobytes())
                         if observations.readline():
                             raise ValueError("cached observations contain extra frames")
