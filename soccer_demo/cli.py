@@ -2,12 +2,14 @@
 
 import argparse
 import json
+from os.path import relpath
 from pathlib import Path
 import sys
 
+from .io import write_json
+from .render import render_cached
 from .runtime import check_runtime
 from .tracking import export_tracks
-from .render import render_cached
 
 
 def main(argv=None):
@@ -37,28 +39,27 @@ def main(argv=None):
             parser.error("model must be a local .pt detection checkpoint")
     if args.output.exists() or args.output.is_symlink():
         parser.error(f"output already exists: {args.output}; choose a new directory")
-    if args.render_only:
-        try:
-            destination = render_cached(args.render_only, args.output, args.video)
-        except (OSError, ValueError, RuntimeError, ImportError, KeyError, TypeError) as exc:
-            print(f"soccer_demo: {exc}", file=sys.stderr)
-            return 1
-        print(f"Rendered cached observations: {destination}")
-        return 0
     try:
-        report = check_runtime(args.video, args.model, args.device)
-        if not args.check_only and report["input"]["variable_frame_timing"]:
-            raise ValueError("tracking requires constant frame timing; normalize using the command above")
-        args.output.mkdir(parents=True, exist_ok=False)
-        (args.output / "runtime.json").write_text(json.dumps(report, indent=2) + "\n")
-        if not args.check_only:
-            summary = export_tracks(args.video, args.model, args.output, report, args.max_frames,
-                                    not args.no_grass_filter)
-            destination = render_cached(args.output, args.output, args.video)
-    except (OSError, ValueError, RuntimeError, ImportError) as exc:
+        if args.render_only:
+            destination = render_cached(args.render_only, args.output, args.video)
+        else:
+            report = check_runtime(args.video, args.model, args.device)
+            if not args.check_only and report["input"]["variable_frame_timing"]:
+                raise ValueError("tracking requires constant frame timing; normalize using the command above")
+            for key, path in (("input", args.video), ("model", args.model)):
+                report[key].update(path=relpath(path, args.output), path_base="run_directory")
+            args.output.mkdir(parents=True, exist_ok=False)
+            write_json(args.output / "runtime.json", report)
+            if not args.check_only:
+                summary = export_tracks(args.video, args.model, args.output, report, args.max_frames,
+                                        not args.no_grass_filter)
+                destination = render_cached(args.output, args.output, args.video)
+    except (OSError, ValueError, RuntimeError, ImportError, KeyError, TypeError) as exc:
         print(f"soccer_demo: {exc}", file=sys.stderr)
         return 1
-    if args.check_only:
+    if args.render_only:
+        print(f"Rendered cached observations: {destination}")
+    elif args.check_only:
         print(json.dumps(report, indent=2))
         print(f"Runtime check passed (one frame): {args.output / 'runtime.json'}")
     else:

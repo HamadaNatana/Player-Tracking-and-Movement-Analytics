@@ -1,9 +1,11 @@
 """Run with python -m unittest discover -s tests -v; no GPU needed."""
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import chdir, redirect_stderr, redirect_stdout
 import io
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+import pickletools
+import re
 import shutil
 import subprocess
 import sys
@@ -11,6 +13,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import zipfile
 
 from soccer_demo.cli import main
 from soccer_demo.runtime import check_runtime, probe_video
@@ -20,6 +23,22 @@ from soccer_demo.render import render_cached
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_shared_model_and_notebook_do_not_embed_absolute_paths(self):
+        with zipfile.ZipFile("models/soccer-detect-best.pt") as archive:
+            metadata = next(name for name in archive.namelist() if name.endswith("data.pkl"))
+            for _, value, _ in pickletools.genops(archive.read(metadata)):
+                if isinstance(value, str):
+                    self.assertFalse(Path(value).is_absolute() or PureWindowsPath(value).is_absolute())
+        notebook = json.loads(Path("keypoint_cnn.ipynb").read_text())
+        for cell in notebook["cells"]:
+            source = cell.get("source", "")
+            if isinstance(source, list):
+                source = "".join(source)
+            self.assertIsNone(re.search(r"/(?:Users|home|kaggle|content|private|tmp)/", source))
+            if cell["cell_type"] == "code":
+                self.assertEqual(cell["outputs"], [])
+                self.assertIsNone(cell["execution_count"])
+
     def test_help_and_missing_inputs(self):
         with redirect_stdout(io.StringIO()) as output, self.assertRaises(SystemExit) as exit:
             main(["--help"])
@@ -44,7 +63,8 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(main(args), 1)
             self.assertIn("MPS unavailable", error.getvalue())
             self.assertFalse(output.exists())
-            with patch("soccer_demo.cli.check_runtime", return_value={"stage": "runtime_check"}), \
+            report = {"stage": "runtime_check", "input": {"path": str(video)}, "model": {"path": str(model)}}
+            with patch("soccer_demo.cli.check_runtime", return_value=report), \
                     redirect_stdout(io.StringIO()):
                 self.assertEqual(main(args), 0)
             original = (output / "runtime.json").read_text()
@@ -52,7 +72,10 @@ class RuntimeTests(unittest.TestCase):
                     redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 main(args)
             check.assert_not_called()
-            self.assertEqual(json.loads(original), {"stage": "runtime_check"})
+            saved = json.loads(original)
+            self.assertEqual(saved["stage"], "runtime_check")
+            self.assertEqual(saved["input"], {"path": "../input.mov", "path_base": "run_directory"})
+            self.assertEqual(saved["model"], {"path": "../model.pt", "path_base": "run_directory"})
             self.assertEqual((output / "runtime.json").read_text(), original)
             model.unlink()
             with redirect_stderr(io.StringIO()) as error, self.assertRaises(SystemExit):
@@ -244,7 +267,7 @@ raise SystemExit(main(sys.argv[1:]))
                 shutil.copy(cache / "summary.json", output / "summary.json")
                 shutil.copy(observations, output / "observations.jsonl")
                 return {"processing": {"frames": 5}}
-            with patch("soccer_demo.cli.check_runtime", return_value={"input": metadata}), \
+            with patch("soccer_demo.cli.check_runtime", return_value={"input": dict(metadata), "model": {}}), \
                     patch("soccer_demo.cli.export_tracks", side_effect=cached_export), redirect_stdout(io.StringIO()):
                 self.assertEqual(main(["--video", str(video), "--model", str(checkpoint),
                                        "--output", str(root / "combined")]), 0)
@@ -285,6 +308,19 @@ raise SystemExit(main(sys.argv[1:]))
             with self.assertRaisesRegex(ValueError, "out of sync"):
                 render_cached(cache, root / "out-of-sync")
             self.assertFalse((root / "out-of-sync" / "annotated.mp4").exists())
+            records[0]["timestamp_seconds"] = 0.
+            observations.write_text("".join(json.dumps(row) + "\n" for row in records))
+            saved_summary = json.loads((cache / "summary.json").read_text())
+            saved_summary["input"].update(path="../source.mp4", path_base="run_directory")
+            (cache / "summary.json").write_text(json.dumps(saved_summary))
+            bundle = root / "relocated"
+            bundle.mkdir()
+            shutil.move(str(video), bundle / "source.mp4")
+            shutil.move(str(cache), bundle / "cache")
+            self.assertFalse(video.exists())
+            with chdir(bundle):
+                moved_video = render_cached(Path("cache"), Path("rendered"))
+                self.assertEqual(moved_video.read_bytes(), (root / "team-rendered" / "annotated.mp4").read_bytes())
 
 
 if __name__ == "__main__":

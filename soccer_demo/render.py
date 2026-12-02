@@ -1,5 +1,6 @@
 """Render cached pixel boxes and run-local identities without model inference."""
 
+from contextlib import contextmanager
 from fractions import Fraction
 import json
 import math
@@ -8,8 +9,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .io import timestamps
-from .runtime import probe_video
+from .io import probe_video, timestamps
 
 
 # Display colors distinguish assignments; they are not the measured jersey colors.
@@ -92,6 +92,31 @@ def draw_legend(frame):
         left += 120
 
 
+@contextmanager
+def encode_video(partial, width, height, frame_rate):
+    """Own the FFmpeg pipe and cleanup; callers supply raw BGR frames."""
+    with tempfile.TemporaryFile(mode="w+t") as errors:
+        with subprocess.Popen([
+            "ffmpeg", "-v", "error", "-n", "-f", "rawvideo", "-pix_fmt", "bgr24",
+            "-s", f"{width}x{height}", "-framerate", frame_rate,
+            "-i", "pipe:0", "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", str(partial)
+        ], stdin=subprocess.PIPE, stderr=errors) as encoder:
+            try:
+                yield encoder.stdin
+                encoder.stdin.close()
+                if encoder.wait():
+                    errors.seek(0)
+                    raise RuntimeError(f"FFmpeg encoding failed: {errors.read().strip()}")
+            except BrokenPipeError as exc:
+                encoder.wait()
+                errors.seek(0)
+                raise RuntimeError(f"FFmpeg encoding failed: {errors.read().strip()}") from exc
+            finally:
+                if encoder.poll() is None:
+                    encoder.terminate()
+
+
 def render_cached(run_directory, output, video=None):
     """Encode one frame at a time; publish annotated.mp4 only after FFmpeg succeeds."""
     import cv2
@@ -109,7 +134,10 @@ def render_cached(run_directory, output, video=None):
         if teams.get("schema_version") != 1 or teams.get("run_id") != summary.get("run_id"):
             raise ValueError("team assignments do not match the cached run")
         assignments = teams["assignments"]
-    video = video if video is not None else Path(metadata["path"])
+    if video is None:
+        video = Path(metadata["path"])
+        if metadata.get("path_base") == "run_directory":
+            video = run_directory / video
     source = probe_video(video)
     if source["variable_frame_timing"]:
         raise ValueError("cached rendering requires constant frame timing")
@@ -120,6 +148,7 @@ def render_cached(run_directory, output, video=None):
     if width % 2 or height % 2:
         raise ValueError("H.264 yuv420p requires even video dimensions; normalize the source before tracking")
     target = summary["processing"]["frames"]
+    timestamp_tolerance = float(Fraction(source["time_base"]))
     if type(target) is not int or not 0 < target <= source["frame_count"]:
         raise ValueError("invalid cached processing frame count")
     destination = output / "annotated.mp4"
@@ -132,45 +161,27 @@ def render_cached(run_directory, output, video=None):
         capture = cv2.VideoCapture(str(video))
         times = timestamps(video)
         try:
-            with tempfile.TemporaryFile(mode="w+t") as errors:
-                with subprocess.Popen([
-                    "ffmpeg", "-v", "error", "-n", "-f", "rawvideo", "-pix_fmt", "bgr24",
-                    "-s", f"{width}x{height}", "-framerate", source["average_frame_rate"],
-                    "-i", "pipe:0", "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
-                    "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", str(partial)
-                ], stdin=subprocess.PIPE, stderr=errors) as encoder:
-                    try:
-                        for index in range(target):
-                            line = observations.readline()
-                            if not line:
-                                raise ValueError(f"cached observations end before frame {index}")
-                            record = json.loads(line)
-                            timestamp = next(times, None)
-                            cached_time = record["timestamp_seconds"]
-                            if (record["frame_index"] != index or timestamp is None
-                                    or not isinstance(cached_time, (int, float)) or not math.isfinite(cached_time)
-                                    or abs(cached_time - timestamp) > float(Fraction(source["time_base"]))):
-                                raise ValueError(f"cached observations are out of sync at frame {index}")
-                            ok, frame = capture.read()
-                            if not ok or frame is None or frame.shape[:2] != (height, width):
-                                raise RuntimeError(f"source video decode failed at frame {index}")
-                            draw_detections(frame, record["detections"], assignments)
-                            if assignments is not None:
-                                draw_legend(frame)
-                            encoder.stdin.write(frame.tobytes())
-                        if observations.readline():
-                            raise ValueError("cached observations contain extra frames")
-                        encoder.stdin.close()
-                        if encoder.wait():
-                            errors.seek(0)
-                            raise RuntimeError(f"FFmpeg encoding failed: {errors.read().strip()}")
-                    except BrokenPipeError as exc:
-                        encoder.wait()
-                        errors.seek(0)
-                        raise RuntimeError(f"FFmpeg encoding failed: {errors.read().strip()}") from exc
-                    finally:
-                        if encoder.poll() is None:
-                            encoder.terminate()
+            with encode_video(partial, width, height, source["average_frame_rate"]) as stream:
+                for index in range(target):
+                    line = observations.readline()
+                    if not line:
+                        raise ValueError(f"cached observations end before frame {index}")
+                    record = json.loads(line)
+                    timestamp = next(times, None)
+                    cached_time = record["timestamp_seconds"]
+                    if (record["frame_index"] != index or timestamp is None
+                            or not isinstance(cached_time, (int, float)) or not math.isfinite(cached_time)
+                            or abs(cached_time - timestamp) > timestamp_tolerance):
+                        raise ValueError(f"cached observations are out of sync at frame {index}")
+                    ok, frame = capture.read()
+                    if not ok or frame is None or frame.shape[:2] != (height, width):
+                        raise RuntimeError(f"source video decode failed at frame {index}")
+                    draw_detections(frame, record["detections"], assignments)
+                    if assignments is not None:
+                        draw_legend(frame)
+                    stream.write(frame.tobytes())
+                if observations.readline():
+                    raise ValueError("cached observations contain extra frames")
         finally:
             capture.release()
             times.close()
