@@ -1,0 +1,150 @@
+"""Render cached pixel boxes and run-local identities without model inference."""
+
+from fractions import Fraction
+import json
+import math
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+from .io import timestamps
+from .runtime import probe_video
+
+
+# BGR colors indicate roles only; team colors arrive in the team-assignment increment.
+ROLE_COLORS = {"player": (235, 235, 235), "goalkeeper": (220, 190, 130), "referee": (130, 210, 240)}
+
+
+def draw_detections(frame, detections):
+    import cv2
+
+    height, width = frame.shape[:2]
+    scale = max(0.4, height / 1100)
+    thickness = max(1, round(height / 500))
+    labels = []
+    for detection in detections:
+        role = detection["class_name"]
+        color = ROLE_COLORS[role]
+        box = detection["bbox_xyxy"]
+        if len(box) != 4 or not all(isinstance(n, (int, float)) and math.isfinite(n) for n in box):
+            raise ValueError("cached box must contain four finite pixel coordinates")
+        x1, y1, x2, y2 = box
+        if not (0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height):
+            raise ValueError("cached box lies outside the video dimensions")
+        identity = detection["track_id"]
+        if identity is not None and (type(identity) is not int or identity <= 0):
+            raise ValueError("cached track ID must be a positive integer or null")
+        label = f"{role} #{identity}" if identity is not None else f"{role} ?"
+        left, top = round(x1), round(y1)
+        right, bottom = min(width - 1, round(x2)), min(height - 1, round(y2))
+        cv2.rectangle(frame, (left, top), (right, bottom), color, thickness)
+        labels.append((label, left, top, color))
+    occupied = []
+    for label, left, top, color in labels:
+        (text_width, text_height), baseline = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, scale, 1)
+        label_height = text_height + baseline + 6
+        label_left = max(0, min(left, width - text_width - 6))
+        label_top = max(0, min(top - label_height, height - label_height))
+        # Place crowded labels on the nearest free row, retaining the original pixel boxes.
+        preferred_top = label_top
+        for step in range(height // label_height + 1):
+            candidates = (preferred_top - step * label_height, preferred_top + step * label_height)
+            found = False
+            for candidate in candidates:
+                rect = (label_left, candidate, label_left + text_width + 6, candidate + label_height)
+                if 0 <= candidate <= height - label_height and all(
+                    rect[2] <= r[0] or rect[0] >= r[2] or rect[3] <= r[1] or rect[1] >= r[3]
+                    for r in occupied
+                ):
+                    label_top = candidate
+                    found = True
+                    break
+            if found:
+                break
+        occupied.append((label_left, label_top, label_left + text_width + 6, label_top + label_height))
+        if label_top != preferred_top:
+            cv2.line(frame, (left, top), (label_left, label_top + label_height), color, 1)
+        cv2.rectangle(frame, (label_left, label_top),
+                      (min(width - 1, label_left + text_width + 6), label_top + label_height), color, -1)
+        cv2.putText(frame, label, (label_left + 3, label_top + text_height + 3),
+                    cv2.FONT_HERSHEY_SIMPLEX, scale, (15, 15, 15), 1, cv2.LINE_AA)
+    return frame
+
+
+def render_cached(run_directory, output, video=None):
+    """Encode one frame at a time; publish annotated.mp4 only after FFmpeg succeeds."""
+    import cv2
+
+    for executable in ("ffmpeg", "ffprobe"):
+        if not shutil.which(executable):
+            raise RuntimeError(f"{executable} is required for rendering")
+    summary = json.loads((run_directory / "summary.json").read_text())
+    if summary.get("schema_version") != 1:
+        raise ValueError("unsupported cached observation schema")
+    metadata = summary["input"]
+    video = video if video is not None else Path(metadata["path"])
+    source = probe_video(video)
+    if source["variable_frame_timing"]:
+        raise ValueError("cached rendering requires constant frame timing")
+    for key in ("width", "height", "frame_count", "average_frame_rate", "first_timestamp_seconds", "last_timestamp_seconds"):
+        if source[key] != metadata[key]:
+            raise ValueError(f"source video differs from cached metadata: {key}")
+    width, height = source["width"], source["height"]
+    if width % 2 or height % 2:
+        raise ValueError("H.264 yuv420p requires even video dimensions; normalize the source before tracking")
+    target = summary["processing"]["frames"]
+    if type(target) is not int or not 0 < target <= source["frame_count"]:
+        raise ValueError("invalid cached processing frame count")
+    destination = output / "annotated.mp4"
+    partial = output / "annotated.mp4.partial"
+    if destination.exists() or destination.is_symlink() or partial.exists() or partial.is_symlink():
+        raise ValueError(f"render output already exists: {output}")
+    # Open the cache before creating an output directory or encoder.
+    with (run_directory / "observations.jsonl").open() as observations:
+        output.mkdir(parents=True, exist_ok=True)
+        capture = cv2.VideoCapture(str(video))
+        times = timestamps(video)
+        try:
+            with tempfile.TemporaryFile(mode="w+t") as errors:
+                with subprocess.Popen([
+                    "ffmpeg", "-v", "error", "-n", "-f", "rawvideo", "-pix_fmt", "bgr24",
+                    "-s", f"{width}x{height}", "-framerate", source["average_frame_rate"],
+                    "-i", "pipe:0", "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+                    "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-f", "mp4", str(partial)
+                ], stdin=subprocess.PIPE, stderr=errors) as encoder:
+                    try:
+                        for index in range(target):
+                            line = observations.readline()
+                            if not line:
+                                raise ValueError(f"cached observations end before frame {index}")
+                            record = json.loads(line)
+                            timestamp = next(times, None)
+                            cached_time = record["timestamp_seconds"]
+                            if (record["frame_index"] != index or timestamp is None
+                                    or not isinstance(cached_time, (int, float)) or not math.isfinite(cached_time)
+                                    or abs(cached_time - timestamp) > float(Fraction(source["time_base"]))):
+                                raise ValueError(f"cached observations are out of sync at frame {index}")
+                            ok, frame = capture.read()
+                            if not ok or frame is None or frame.shape[:2] != (height, width):
+                                raise RuntimeError(f"source video decode failed at frame {index}")
+                            draw_detections(frame, record["detections"])
+                            encoder.stdin.write(frame.tobytes())
+                        if observations.readline():
+                            raise ValueError("cached observations contain extra frames")
+                        encoder.stdin.close()
+                        if encoder.wait():
+                            errors.seek(0)
+                            raise RuntimeError(f"FFmpeg encoding failed: {errors.read().strip()}")
+                    except BrokenPipeError as exc:
+                        encoder.wait()
+                        errors.seek(0)
+                        raise RuntimeError(f"FFmpeg encoding failed: {errors.read().strip()}") from exc
+                    finally:
+                        if encoder.poll() is None:
+                            encoder.terminate()
+        finally:
+            capture.release()
+            times.close()
+    partial.replace(destination)
+    return destination

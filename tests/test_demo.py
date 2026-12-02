@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -15,6 +16,7 @@ from soccer_demo.cli import main
 from soccer_demo.runtime import check_runtime, probe_video
 from soccer_demo.io import timestamps
 from soccer_demo.tracking import frame_record
+from soccer_demo.render import render_cached
 
 
 class RuntimeTests(unittest.TestCase):
@@ -162,6 +164,108 @@ class RuntimeTests(unittest.TestCase):
             invalid.write_text("not a video")
             with self.assertRaisesRegex(RuntimeError, "ffprobe failed"):
                 probe_video(invalid)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "requires FFmpeg")
+    def test_cached_render_without_model_and_incomplete_cache_safety(self):
+        import cv2
+        import numpy as np
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            video, cache = root / "source.mp4", root / "cache"
+            cache.mkdir()
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                "color=size=320x180:rate=10:duration=0.5", "-c:v", "libx264", str(video)
+            ], check=True)
+            metadata = probe_video(video)
+            (cache / "summary.json").write_text(json.dumps({
+                "schema_version": 1, "input": metadata, "processing": {"frames": 5}}))
+            records = []
+            for index in range(5):
+                detections = [] if index == 1 else [{
+                    "class_name": ("player", "player", "referee", "goalkeeper", "player")[index],
+                    "track_id": None if index == 0 else 7, "bbox_xyxy": [30, 40, 70, 120]}]
+                records.append({"frame_index": index, "timestamp_seconds": index / 10,
+                                "detections": detections})
+            observations = cache / "observations.jsonl"
+            observations.write_text("".join(json.dumps(row) + "\n" for row in records))
+            # A fresh process forbids even importing inference libraries, and has no checkpoint.
+            script = '''
+import sys
+class NoInference:
+    def find_spec(self, fullname, *args):
+        if fullname.split('.')[0] in {'torch', 'ultralytics'}:
+            raise AssertionError('renderer attempted to import ' + fullname)
+sys.meta_path.insert(0, NoInference())
+from soccer_demo.cli import main
+raise SystemExit(main(sys.argv[1:]))
+'''
+            output = root / "rendered"
+            result = subprocess.run([sys.executable, "-c", script, "--render-only", str(cache),
+                                     "--model", str(root / "missing.pt"), "--output", str(output)],
+                                    capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            annotated = output / "annotated.mp4"
+            rendered = probe_video(annotated)
+            self.assertEqual((rendered["width"], rendered["height"], rendered["frame_count"]), (320, 180, 5))
+            self.assertAlmostEqual(rendered["duration_seconds"], 0.5)
+            self.assertFalse((output / "annotated.mp4.partial").exists())
+            codec = json.loads(subprocess.check_output([
+                "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                "stream=codec_name,pix_fmt", "-of", "json", str(annotated)]))["streams"][0]
+            self.assertEqual(codec, {"codec_name": "h264", "pix_fmt": "yuv420p"})
+            container = annotated.read_bytes()
+            self.assertLess(container.index(b"moov"), container.index(b"mdat"))
+            capture = cv2.VideoCapture(str(annotated))
+            decoded = []
+            try:
+                while True:
+                    ok, frame = capture.read()
+                    if not ok:
+                        break
+                    decoded.append(frame)
+            finally:
+                capture.release()
+            self.assertEqual(len(decoded), 5)
+            self.assertGreater(np.mean(decoded[0][45:115, 30]), 150)
+            self.assertLess(np.mean(decoded[1]), 2)  # empty frame remains unannotated
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                render_cached(cache, output)
+            before = observations.read_bytes()
+            second = render_cached(cache, root / "rerendered")
+            self.assertEqual(second.read_bytes(), container)
+            self.assertEqual(observations.read_bytes(), before)
+            checkpoint = root / "unused.pt"
+            checkpoint.write_bytes(b"unused")
+            def cached_export(video, model, output, report, limit):
+                shutil.copy(cache / "summary.json", output / "summary.json")
+                shutil.copy(observations, output / "observations.jsonl")
+                return {"processing": {"frames": 5}}
+            with patch("soccer_demo.cli.check_runtime", return_value={"input": metadata}), \
+                    patch("soccer_demo.cli.export_tracks", side_effect=cached_export), redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["--video", str(video), "--model", str(checkpoint),
+                                       "--output", str(root / "combined")]), 0)
+            self.assertEqual((root / "combined" / "annotated.mp4").read_bytes(), container)
+            original_popen = subprocess.Popen
+            def failing_encoder(args, **kwargs):
+                if "rawvideo" in args:
+                    args = ["missing_encoder" if arg == "libx264" else arg for arg in args]
+                return original_popen(args, **kwargs)
+            with patch("soccer_demo.render.subprocess.Popen", side_effect=failing_encoder):
+                with self.assertRaisesRegex(RuntimeError, "FFmpeg encoding failed"):
+                    render_cached(cache, root / "encoding-failed")
+            self.assertFalse((root / "encoding-failed" / "annotated.mp4").exists())
+            observations.write_text("".join(json.dumps(row) + "\n" for row in records[:-1]))
+            failed = root / "failed"
+            with self.assertRaisesRegex(ValueError, "end before frame"):
+                render_cached(cache, failed)
+            self.assertFalse((failed / "annotated.mp4").exists())
+            records[0]["timestamp_seconds"] = 0.2
+            observations.write_text("".join(json.dumps(row) + "\n" for row in records))
+            with self.assertRaisesRegex(ValueError, "out of sync"):
+                render_cached(cache, root / "out-of-sync")
+            self.assertFalse((root / "out-of-sync" / "annotated.mp4").exists())
 
 
 if __name__ == "__main__":
