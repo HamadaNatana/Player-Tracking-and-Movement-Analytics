@@ -13,6 +13,8 @@ from unittest.mock import patch
 
 from soccer_demo.cli import main
 from soccer_demo.runtime import check_runtime, probe_video
+from soccer_demo.io import timestamps
+from soccer_demo.tracking import frame_record
 
 
 class RuntimeTests(unittest.TestCase):
@@ -34,7 +36,7 @@ class RuntimeTests(unittest.TestCase):
             video, model, output = root / "input.mov", root / "model.pt", root / "output"
             video.write_bytes(b"video")
             model.write_bytes(b"model")
-            args = ["--video", str(video), "--model", str(model), "--output", str(output)]
+            args = ["--video", str(video), "--model", str(model), "--output", str(output), "--check-only"]
             with patch("soccer_demo.cli.check_runtime", side_effect=RuntimeError("MPS unavailable")), \
                     redirect_stderr(io.StringIO()) as error:
                 self.assertEqual(main(args), 1)
@@ -54,6 +56,65 @@ class RuntimeTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()) as error, self.assertRaises(SystemExit):
                 main(args)
             self.assertIn("model file missing or empty", error.getvalue())
+
+    def test_tracking_refuses_variable_timing_and_invalid_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            video, model, output = root / "input.mov", root / "model.pt", root / "output"
+            video.write_bytes(b"video")
+            model.write_bytes(b"model")
+            args = ["--video", str(video), "--model", str(model), "--output", str(output)]
+            with patch("soccer_demo.cli.check_runtime", return_value={"input": {"variable_frame_timing": True}}), \
+                    patch("soccer_demo.cli.export_tracks") as export, redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(main(args), 1)
+            self.assertIn("constant frame timing", error.getvalue())
+            export.assert_not_called()
+            self.assertFalse(output.exists())
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(args + ["--max-frames", "0"])
+
+    def test_observations_keep_empty_frames_and_unassigned_detections(self):
+        names = {0: "player", 1: "goalkeeper", 2: "referee", 3: "ball"}
+        empty = SimpleNamespace(xyxy=[], conf=[], cls=[])
+        self.assertEqual(frame_record(2, 0.2, empty, [], names, 64, 48),
+                         {"frame_index": 2, "timestamp_seconds": 0.2, "detections": []})
+        boxes = SimpleNamespace(xyxy=[[-1, 2, 70, 50], [3, 4, 12, 24]], conf=[0.9, 0.2], cls=[0, 2])
+        tracks = [[0, 2, 64, 48, 7, 0.9, 0, 0]]
+        record = frame_record(0, 0.0, boxes, tracks, names, 64, 48)
+        first, second = record["detections"]
+        self.assertEqual(first["bbox_xyxy"], [0, 2, 64, 48])
+        self.assertEqual(first["track_id"], 7)
+        self.assertEqual(second["class_name"], "referee")
+        self.assertIsNone(second["track_id"])
+        self.assertIsNone(first["jersey_color_lab"])
+        boxes.xyxy[0][0] = float("nan")
+        with self.assertRaisesRegex(ValueError, "invalid coordinates"):
+            frame_record(0, 0.0, boxes, tracks, names, 64, 48)
+
+    def test_botsort_persists_across_empty_frame_and_keeps_new_detection(self):
+        import numpy as np
+        import torch
+        from ultralytics.engine.results import Boxes
+        from ultralytics.trackers.bot_sort import BOTSORT
+        from soccer_demo.tracking import TRACKER_CONFIG
+
+        tracker = BOTSORT(SimpleNamespace(**TRACKER_CONFIG))
+        image = np.zeros((64, 64, 3), dtype=np.uint8)
+        records = []
+        for index, rows in enumerate((
+            [[10, 10, 20, 40, .9, 0]], [[11, 10, 21, 40, .9, 0]], [],
+            [[12, 10, 22, 40, .9, 0], [40, 10, 50, 40, .9, 0]],
+        )):
+            boxes = Boxes(torch.tensor(rows, dtype=torch.float32).reshape(-1, 6), (64, 64)).numpy()
+            tracks = tracker.update(boxes, image)
+            records.append(frame_record(index, index / 30, boxes, tracks, {0: "player"}, 64, 64))
+        original_id = records[0]["detections"][0]["track_id"]
+        self.assertIsNotNone(original_id)
+        self.assertEqual(records[1]["detections"][0]["track_id"], original_id)
+        self.assertEqual(records[2]["detections"], [])
+        self.assertEqual(records[3]["detections"][0]["track_id"], original_id)
+        self.assertIsNone(records[3]["detections"][1]["track_id"])
+        self.assertEqual(tracker.frame_id, 4)
 
     def test_missing_ffmpeg(self):
         with patch("soccer_demo.runtime.shutil.which", return_value=None):
@@ -86,6 +147,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(metadata["frame_count"], 10)
             self.assertAlmostEqual(metadata["duration_seconds"], 1)
             self.assertFalse(metadata["variable_frame_timing"])
+            self.assertEqual(list(timestamps(video)), [n / 10 for n in range(10)])
             variable = Path(directory) / "variable.mp4"
             subprocess.run([
                 "ffmpeg", "-v", "error", "-i", str(video), "-vf",
