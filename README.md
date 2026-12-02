@@ -24,7 +24,10 @@ The shared checkpoint is the final best model from the completed training run.
 
 The local demo now detects and tracks people on the Apple GPU, assigns outfield
 teams from jersey colors, exports observations, and renders an annotated video.
-Pitch calibration and movement analytics are separate future work.
+Pitch-landmark inference, per-frame pitch calibration, player pitch coordinates,
+and timestamp-based speed and distance are also integrated. The pitch-pose
+checkpoint is `best.pt`; the detector checkpoint remains
+`models/soccer-detect-best.pt`.
 
 ## Repository layout
 
@@ -34,7 +37,7 @@ scripts/convert_to_yolo.py  Convert SoccerNetGS annotations to YOLO
 scripts/validate_yolo.py    Check the generated YOLO dataset
 scripts/train.py            Train or resume the YOLO detector
 models/soccer-detect-best.pt Current shared trained checkpoint
-soccer_demo/                MPS detection, BoT-SORT tracking, team assignment, rendering
+soccer_demo/                MPS detection, pitch mapping, tracking, movement, rendering
 k-means/k-means.py           Original SoccerNetGS jersey-color evaluation CLI
 tests/                      Runtime, data, rendering, and color regression checks
 data/SoccerNetGS/           Local raw labeled data; not committed
@@ -101,19 +104,32 @@ ffmpeg -n -i Sample.mov -map 0:v:0 -vf fps=30 \
 python -m soccer_demo \
   --video outputs/sample-normalized.mp4 \
   --model models/soccer-detect-best.pt \
+  --pitch-model best.pt \
   --output outputs/sample-demo \
   --device mps
 ```
+
+Check the pitch model on a representative frame before processing a full video:
+
+```sh
+python scripts/validate_pitch_model.py --image some_frame.jpg --model best.pt
+```
+
+The report includes the detected landmark names and confidence, homography
+inlier count, and median reprojection error. A frame with fewer than four
+confident, well-spread landmarks has no usable homography.
 
 Normalization duplicates or drops frames to create 30 fps video. It preserves
 dimensions and approximately preserves duration, within frame quantization. All
 exported frame indices and timestamps refer to the processed input, which is the
 normalized copy in this example. Audio is omitted from the demo output.
 
-The command checks a frame on MPS, then streams detection at batch size one with
-persistent BoT-SORT association. Camera-motion compensation uses sparse optical
-flow; appearance ReID is disabled. Ball detections are excluded. Classes come
-from the checkpoint's names rather than SoccerNet annotation category numbers.
+The command checks both checkpoints on MPS, then streams player detection and
+pitch-pose inference at batch size one with persistent BoT-SORT association.
+Each frame gets its own landmark homography, accommodating camera motion.
+Camera-motion compensation for tracking uses sparse optical flow; appearance
+ReID is disabled. Ball detections are excluded. Classes come from the detector
+checkpoint's names rather than SoccerNet annotation category numbers.
 Use `--max-frames 60` with a new output directory for a short trial. Use
 `--no-grass-filter` during processing if green jerseys should be retained.
 
@@ -129,18 +145,25 @@ final assignments from each track's first appearance.
 
 | File | Contents |
 | --- | --- |
-| `runtime.json` | Preflight metadata, one-frame inference check, and tested versions |
-| `observations.jsonl` | One record per frame, including empty frames, with detections and optional jersey samples |
+| `runtime.json` | Preflight metadata, one-frame inference checks for both models, and tested versions |
+| `observations.jsonl` | Per-frame detections, pitch calibration diagnostics, projected player positions, and movement metrics |
 | `teams.json` | Cluster centers, per-track assignments, sample counts, votes, agreement, and coverage |
 | `summary.json` | Schema version, run ID, source timing/dimensions, configuration, processing counts, and runtime |
-| `annotated.mp4` | H.264 video with `yuv420p`, fast-start metadata, boxes, IDs, and role/team labels |
+| `annotated.mp4` | H.264 video with boxes, IDs, role/team labels, speed, and cumulative distance |
 
 Frames use zero-based `frame_index`. `timestamp_seconds` is the source presentation
 time in seconds, not wall-clock time. `bbox_xyxy` contains floating-point pixel
 coordinates `[left, top, right, bottom]`, clipped to the input dimensions, with the
 origin at the top-left. These fields are preserved for later calibration.
-Track IDs are local to one run, not real player identities. Unassigned IDs and
-unsampled/unusable jersey colors remain JSON `null`; they are not replaced by zero.
+Track IDs are local to one run, not real player identities. `pitch_xy_m` is the
+bottom-center of the detector box transformed into pitch meters; it is `null`
+when the frame homography is invalid. Speed and distance are measured only
+between calibrated positions of the same tracked player/goalkeeper. Steps across
+gaps longer than 0.5 seconds or faster than 12 m/s are not counted; a rejected
+jump resets the step reference while preserving prior cumulative distance.
+Unassigned IDs and unsampled/unusable jersey colors remain JSON `null`; they are
+not replaced by zero. These outputs are estimates and depend on landmark and
+player tracking quality.
 
 New reports store video and model paths relative to the run directory, marked
 `path_base: "run_directory"`. For example, the source path above is
@@ -317,9 +340,9 @@ necessary; that does not hardcode a particular machine's filesystem.
   produce unknown assignments rather than a forced split.
 - Rotated sources and odd dimensions require normalization before producing the
   H.264 `yuv420p` video. The demo does not stream live video or retain audio.
-- Kazi will supply the pitch model; calibration ownership is coordinated separately.
-  Pitch mapping, speed, distance, heatmaps, ball tracking, uploads, and a hosted demo
-  remain future work. No pitch coordinates or movement measurements are invented.
+- Pitch mapping, speed, and distance now use the supplied pitch checkpoint. Heatmaps,
+  ball tracking, uploads, and a hosted demo remain future work. No pitch coordinates
+  or movement measurements are reported when the frame calibration is invalid.
 
 The raw `data/SoccerNet_raw_HQ/` videos can be used later as demo inputs. They are not
 training or evaluation data for this detector because they do not include the labeled

@@ -262,7 +262,7 @@ raise SystemExit(main(sys.argv[1:]))
             checkpoint = root / "unused.pt"
             checkpoint.write_bytes(b"unused")
             grass_options = []
-            def cached_export(video, model, output, report, limit, grass_filter):
+            def cached_export(video, model, output, report, limit, grass_filter, pitch_checkpoint=None):
                 grass_options.append(grass_filter)
                 shutil.copy(cache / "summary.json", output / "summary.json")
                 shutil.copy(observations, output / "observations.jsonl")

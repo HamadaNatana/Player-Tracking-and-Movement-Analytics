@@ -7,9 +7,10 @@ import shutil
 import time
 
 from .io import command, probe_video
+from .pitch import estimate_homography, load_landmarks, predict_landmarks
 
 
-def check_runtime(video, checkpoint, device="mps"):
+def check_runtime(video, checkpoint, device="mps", pitch_checkpoint=None):
     started = time.perf_counter()
     if device != "mps":
         raise ValueError("this runtime check requires device=mps")
@@ -56,12 +57,33 @@ def check_runtime(video, checkpoint, device="mps"):
         actual_device = str(next(model.model.parameters()).device)
         if not actual_device.startswith("mps"):
             raise RuntimeError(f"model unexpectedly ran on {actual_device}")
+        pitch_report = None
+        if pitch_checkpoint is not None:
+            landmarks = load_landmarks()
+            pitch_model = YOLO(str(pitch_checkpoint), task="pose")
+            if pitch_model.task != "pose":
+                raise ValueError("pitch checkpoint must be a pose model")
+            pitch_model.to(device)
+            pitch_start = time.perf_counter()
+            predictions = predict_landmarks(pitch_model, frame, landmarks, device=device)
+            _, calibration = estimate_homography(predictions, landmarks)
+            torch.mps.synchronize()
+            pitch_device = str(next(pitch_model.model.parameters()).device)
+            if not pitch_device.startswith("mps"):
+                raise RuntimeError(f"pitch model unexpectedly ran on {pitch_device}")
+            pitch_report = {
+                "path": os.path.relpath(pitch_checkpoint), "device": pitch_device,
+                "task": pitch_model.task, "landmark_count": len(landmarks),
+                "checks": {"frames_inferred": 1, **calibration},
+                "inference_seconds": time.perf_counter() - pitch_start,
+            }
     except (RuntimeError, NotImplementedError) as exc:
         raise RuntimeError(f"checkpoint inference on MPS failed: {exc}; no CPU fallback was run") from exc
     return {
         "schema_version": 1, "stage": "runtime_check", "input": metadata,
         "model": {"path": os.path.relpath(checkpoint), "class_names": names,
                   "selected_class_ids": classes, "device": actual_device, "imgsz": 640, "batch": 1},
+        "pitch_model": pitch_report,
         "checks": {"frames_inferred": 1, "detections": len(result.boxes),
                    "inference_seconds": inference_seconds},
         "versions": {"python": platform.python_version(), "platform": platform.platform(),

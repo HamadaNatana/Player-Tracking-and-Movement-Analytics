@@ -22,6 +22,7 @@ venv/
 runs/
 outputs/
 *.pt
+!best.pt
 models/*
 !models/soccer-detect-best.pt
 *.onnx

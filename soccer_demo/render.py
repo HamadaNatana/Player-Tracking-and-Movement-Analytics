@@ -43,6 +43,17 @@ def draw_detections(frame, detections, assignments=None):
                 raise ValueError("invalid cached team assignment")
             color = TEAM_COLORS.get(team, ROLE_COLORS["player"])
             label = f"{team} #{identity}" if identity is not None else "unknown ?"
+        if role in {"player", "goalkeeper"}:
+            speed = detection.get("speed_kmh")
+            distance = detection.get("cumulative_distance_m")
+            if speed is not None:
+                if not isinstance(speed, (int, float)) or not math.isfinite(speed) or speed < 0:
+                    raise ValueError("cached speed must be a non-negative finite value or null")
+                label += f" {speed:.1f}km/h"
+            if distance is not None:
+                if not isinstance(distance, (int, float)) or not math.isfinite(distance) or distance < 0:
+                    raise ValueError("cached distance must be a non-negative finite value or null")
+                label += f" {distance:.0f}m"
         left, top = round(x1), round(y1)
         right, bottom = min(width - 1, round(x2)), min(height - 1, round(y2))
         cv2.rectangle(frame, (left, top), (right, bottom), color, thickness)
