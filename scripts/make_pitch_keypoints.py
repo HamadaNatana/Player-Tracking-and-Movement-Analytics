@@ -126,6 +126,9 @@ def main():
     print("frames showing each landmark (train):")
     for name in LANDMARK_NAMES:
         print(f"  {name:<36} {seen_landmarks['train'][name]:>6}")
+    print("frames showing each landmark (valid):")
+    for name in LANDMARK_NAMES:
+        print(f"  {name:<36} {seen_landmarks['val'][name]:>6}")
     print(f"dataset: {args.output} ({args.image_mode}); flip augmentation must be off when training")
 
 

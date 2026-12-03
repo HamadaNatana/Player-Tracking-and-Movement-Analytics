@@ -78,14 +78,30 @@ def polyline_intersection(a, b, tolerance=3.0):
     of both segments. Near-parallel segments are skipped.
     """
     for i in range(len(a) - 1):
-        p, r = a[i], a[i + 1] - a[i]
+        p, end_a = a[i], a[i + 1]
+        if not np.all(np.isfinite(p)) or not np.all(np.isfinite(end_a)):
+            continue
+        r = end_a - p
+        length_r = float(np.linalg.norm(r))
+        if not np.isfinite(length_r) or length_r == 0:
+            continue
         for j in range(len(b) - 1):
-            q, s = b[j], b[j + 1] - b[j]
+            q, end_b = b[j], b[j + 1]
+            if not np.all(np.isfinite(q)) or not np.all(np.isfinite(end_b)):
+                continue
+            s = end_b - q
+            length_s = float(np.linalg.norm(s))
+            if not np.isfinite(length_s) or length_s == 0:
+                continue
             denominator = r[0] * s[1] - r[1] * s[0]
-            if abs(denominator) < 0.05 * np.linalg.norm(r) * np.linalg.norm(s):
+            if not np.isfinite(denominator) or abs(denominator) < 0.05 * length_r * length_s:
                 continue
             t = ((q[0] - p[0]) * s[1] - (q[1] - p[1]) * s[0]) / denominator
+            if not np.isfinite(t):
+                continue
             point = p + t * r
+            if not np.all(np.isfinite(point)):
+                continue
             if (point_segment_distance(point, a[i], a[i + 1]) <= tolerance
                     and point_segment_distance(point, b[j], b[j + 1]) <= tolerance):
                 return point

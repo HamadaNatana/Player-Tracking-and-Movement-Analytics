@@ -20,8 +20,8 @@ venv/
 
 # Later training / demo outputs
 runs/
-outputs/
 *.pt
+!best.pt
 models/*
 !models/soccer-detect-best.pt
 *.onnx

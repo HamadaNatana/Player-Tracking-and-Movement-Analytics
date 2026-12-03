@@ -9,6 +9,8 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from .io import timestamps, write_json
+from .movement import MovementTracker
+from .pitch import estimate_homography, load_landmarks, predict_landmarks, project_point
 
 
 TRACKER_CONFIG = {
@@ -19,7 +21,8 @@ TRACKER_CONFIG = {
 }
 
 
-def frame_record(frame_index, timestamp, boxes, tracks, names, width, height):
+def frame_record(frame_index, timestamp, boxes, tracks, names, width, height,
+                 homography=None, calibration=None):
     """Keep every raw detection; BoT-SORT's last column maps to its input index."""
     ids = {int(track[-1]): int(track[4]) for track in tracks}
     detections = []
@@ -35,14 +38,21 @@ def frame_record(frame_index, timestamp, boxes, tracks, names, width, height):
         y1, y2 = max(0.0, min(height, y1)), max(0.0, min(height, y2))
         if x2 <= x1 or y2 <= y1:
             raise ValueError("detector returned a degenerate box")
-        detections.append({
+        detection = {
             "track_id": ids.get(index), "class_id": class_id, "class_name": names[class_id],
             "confidence": confidence, "bbox_xyxy": [x1, y1, x2, y2], "jersey_color_lab": None,
-        })
-    return {"frame_index": frame_index, "timestamp_seconds": timestamp, "detections": detections}
+        }
+        if calibration is not None:
+            detection["pitch_xy_m"] = project_point(((x1 + x2) / 2, y2), homography)
+        detections.append(detection)
+    record = {"frame_index": frame_index, "timestamp_seconds": timestamp, "detections": detections}
+    if calibration is not None:
+        record["pitch_calibration"] = calibration
+    return record
 
 
-def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filter=True):
+def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filter=True,
+                  pitch_checkpoint=None, device="mps"):
     import cv2
     import torch
     from ultralytics import YOLO
@@ -53,16 +63,27 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
     metadata = report["input"]
     if metadata["variable_frame_timing"]:
         raise ValueError("tracking requires constant frame timing")
-    if not torch.backends.mps.is_available():
+    if device == "mps" and not torch.backends.mps.is_available():
         raise RuntimeError("MPS became unavailable; no CPU fallback was run")
-    model = YOLO(str(checkpoint), task="detect").to("mps")
+    model = YOLO(str(checkpoint), task="detect").to(device)
     names = {int(key): value for key, value in model.names.items()}
     classes = [key for key, value in names.items() if value in {"player", "goalkeeper", "referee"}]
+    pitch_model = None
+    landmarks = None
+    movement = None
+    if pitch_checkpoint is not None:
+        pitch_model = YOLO(str(pitch_checkpoint), task="pose").to(device)
+        if pitch_model.task != "pose":
+            raise ValueError("pitch checkpoint must be a pose model")
+        landmarks = load_landmarks()
+        movement = MovementTracker()
     tracker = BOTSORT(SimpleNamespace(**TRACKER_CONFIG))
     capture = cv2.VideoCapture(str(video))
     times = timestamps(video)
     target = min(max_frames, metadata["frame_count"]) if max_frames else metadata["frame_count"]
-    counts = Counter(frames=0, detections=0, empty_frames=0, detections_without_id=0)
+    device_label = device.upper() if device in {"cpu", "mps"} else f"CUDA:{device}"
+    counts = Counter(frames=0, detections=0, empty_frames=0, detections_without_id=0,
+                     calibrated_frames=0, uncalibrated_frames=0)
     classes_seen, tracks_seen = Counter(), Counter()
     last_sample = {}
     partial = output / "observations.jsonl.partial"
@@ -78,15 +99,27 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
                 if timestamp is None:
                     raise RuntimeError("video has fewer timestamps than decoded frames")
                 result = model.predict(
-                    frame, device="mps", batch=1, imgsz=640, conf=0.1, iou=0.7,
+                    frame, device=device, batch=1, imgsz=640, conf=0.1, iou=0.7,
                     classes=classes, save=False, verbose=False)[0]
-                if next(model.model.parameters()).device.type != "mps":
-                    raise RuntimeError("model left MPS; stopping without CPU fallback")
+                if next(model.model.parameters()).device.type != device:
+                    raise RuntimeError(f"model left {device}; stopping")
                 boxes = result.boxes.cpu().numpy()
                 # Update even on empty frames so lost tracks age and camera motion stays current.
                 tracks = tracker.update(boxes, frame)
+                homography = None
+                calibration = None
+                if pitch_model is not None:
+                    predictions = predict_landmarks(pitch_model, frame, landmarks, device=device)
+                    if next(pitch_model.model.parameters()).device.type != device:
+                        raise RuntimeError(f"pitch model left {device}; stopping")
+                    homography, calibration = estimate_homography(predictions, landmarks)
+                    counts["calibrated_frames" if calibration["valid"] else "uncalibrated_frames"] += 1
                 record = frame_record(frame_index, timestamp, boxes, tracks, names,
-                                      metadata["width"], metadata["height"])
+                                      metadata["width"], metadata["height"],
+                                      homography=homography, calibration=calibration)
+                if movement is not None:
+                    for detection in record["detections"]:
+                        detection.update(movement.update(detection, timestamp))
                 sample_jerseys(frame, record, last_sample, grass_filter)
                 stream.write(json.dumps(record, allow_nan=False) + "\n")
                 counts["frames"] += 1
@@ -100,12 +133,13 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
                     else:
                         tracks_seen[track_id] += 1
                 if (frame_index + 1) % 30 == 0:
-                    print(f"Tracked {frame_index + 1}/{target} frames on MPS", flush=True)
+                    print(f"Tracked {frame_index + 1}/{target} frames on {device_label}", flush=True)
             if target == metadata["frame_count"]:
                 ok, _ = capture.read()
                 if ok or next(times, None) is not None:
                     raise RuntimeError("decoded frame count differs from preflight metadata")
-        torch.mps.synchronize()
+        if device == "mps":
+            torch.mps.synchronize()
     finally:
         capture.release()
         times.close()
@@ -117,6 +151,7 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
     summary = {
         "schema_version": 1, "stage": "team_assigned_observations", "run_id": run_id,
         "input": metadata, "model": {**report["model"], "confidence_threshold": 0.1, "iou_threshold": 0.7},
+        "pitch_model": report.get("pitch_model"),
         "tracker": TRACKER_CONFIG,
         "conventions": {
             "frame_index": "zero-based decoded frame index",
@@ -124,8 +159,14 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
             "bbox_xyxy": "float pixels: left, top, right, bottom; origin top-left; clipped to image bounds",
             "track_id": "run-local identity, not a real player identity; null means unassigned",
             "jersey_color_lab": "sampled OpenCV 8-bit Lab (L,a,b); null means unsampled or unusable",
+            "pitch_xy_m": "player foot-point in pitch meters, or null when frame calibration is unavailable",
+            "speed_mps": "distance between accepted pitch positions divided by source timestamp interval",
+            "cumulative_distance_m": "accepted per-track pitch distance; gaps and implausible jumps are not counted",
             "observations": "one JSON line per frame, including frames with an empty detections list",
         },
+        "movement_configuration": ({"max_gap_seconds": movement.max_gap_seconds,
+                                    "max_speed_mps": movement.max_speed_mps}
+                                   if movement is not None else None),
         "processing": {**counts, "unique_tracks": len(tracks_seen),
                        "tracks_seen_multiple_frames": sum(n > 1 for n in tracks_seen.values()),
                        "detections_by_class": dict(classes_seen),
