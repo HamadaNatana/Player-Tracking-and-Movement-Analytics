@@ -20,7 +20,6 @@ venv/
 
 # Later training / demo outputs
 runs/
-outputs/
 *.pt
 !best.pt
 models/*

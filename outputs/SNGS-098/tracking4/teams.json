@@ -1,0 +1,1878 @@
+{
+  "schema_version": 1,
+  "run_id": "b9a2a7fe-cae6-4276-909b-c48887ea5047",
+  "status": "fitted",
+  "color_space": "OpenCV 8-bit Lab; Team A is the darker center (lower L)",
+  "centers": {
+    "Team A": [
+      82.14035087719299,
+      127.10233918128652,
+      132.8947368421053
+    ],
+    "Team B": [
+      107.27510040160644,
+      147.51004016064255,
+      148.49397590361448
+    ]
+  },
+  "silhouette": 0.503528805864708,
+  "configuration": {
+    "sample_interval_seconds": 0.5,
+    "min_track_samples": 3,
+    "min_agreement": 0.7,
+    "min_clip_samples": 40,
+    "trim": 0.05,
+    "grass_filter": true
+  },
+  "assignments": {
+    "1": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "2": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "3": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "4": {
+      "team": "Team B",
+      "usable_samples": 7,
+      "votes": {
+        "Team A": 0,
+        "Team B": 7
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "5": {
+      "team": "Team B",
+      "usable_samples": 15,
+      "votes": {
+        "Team A": 0,
+        "Team B": 15
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "6": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "9": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "12": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "11": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "10": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "13": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "15": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "16": {
+      "team": "Team B",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 0,
+        "Team B": 6
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "17": {
+      "team": "Team A",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 6,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "20": {
+      "team": "Team B",
+      "usable_samples": 5,
+      "votes": {
+        "Team A": 0,
+        "Team B": 5
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "19": {
+      "team": "Team A",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 6,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "18": {
+      "team": "Team A",
+      "usable_samples": 9,
+      "votes": {
+        "Team A": 8,
+        "Team B": 1
+      },
+      "agreement": 0.8888888888888888,
+      "reason": "assigned"
+    },
+    "27": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "33": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "32": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "39": {
+      "team": "Team A",
+      "usable_samples": 4,
+      "votes": {
+        "Team A": 4,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "43": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "48": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "51": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "53": {
+      "team": "unknown",
+      "usable_samples": 5,
+      "votes": {
+        "Team A": 2,
+        "Team B": 3
+      },
+      "agreement": 0.6,
+      "reason": "low_agreement"
+    },
+    "54": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "55": {
+      "team": "Team B",
+      "usable_samples": 9,
+      "votes": {
+        "Team A": 0,
+        "Team B": 9
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "56": {
+      "team": "Team A",
+      "usable_samples": 3,
+      "votes": {
+        "Team A": 3,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "58": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "57": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "60": {
+      "team": "Team A",
+      "usable_samples": 7,
+      "votes": {
+        "Team A": 5,
+        "Team B": 2
+      },
+      "agreement": 0.7142857142857143,
+      "reason": "assigned"
+    },
+    "61": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "62": {
+      "team": "Team A",
+      "usable_samples": 7,
+      "votes": {
+        "Team A": 6,
+        "Team B": 1
+      },
+      "agreement": 0.8571428571428571,
+      "reason": "assigned"
+    },
+    "64": {
+      "team": "Team A",
+      "usable_samples": 5,
+      "votes": {
+        "Team A": 5,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "63": {
+      "team": "Team B",
+      "usable_samples": 7,
+      "votes": {
+        "Team A": 0,
+        "Team B": 7
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "66": {
+      "team": "Team B",
+      "usable_samples": 5,
+      "votes": {
+        "Team A": 0,
+        "Team B": 5
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "68": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "70": {
+      "team": "Team A",
+      "usable_samples": 4,
+      "votes": {
+        "Team A": 3,
+        "Team B": 1
+      },
+      "agreement": 0.75,
+      "reason": "assigned"
+    },
+    "73": {
+      "team": "Team B",
+      "usable_samples": 4,
+      "votes": {
+        "Team A": 0,
+        "Team B": 4
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "77": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "83": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "88": {
+      "team": "Team A",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 6,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "89": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "90": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "97": {
+      "team": "Team B",
+      "usable_samples": 3,
+      "votes": {
+        "Team A": 0,
+        "Team B": 3
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "100": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "99": {
+      "team": "Team B",
+      "usable_samples": 3,
+      "votes": {
+        "Team A": 0,
+        "Team B": 3
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "102": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "104": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 1,
+        "Team B": 1
+      },
+      "agreement": 0.5,
+      "reason": "insufficient_samples"
+    },
+    "105": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "106": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "107": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 1,
+        "Team B": 1
+      },
+      "agreement": 0.5,
+      "reason": "insufficient_samples"
+    },
+    "113": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "116": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "114": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "115": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "118": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "120": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "121": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "122": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "123": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "127": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "125": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "126": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "129": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "130": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "128": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "137": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "151": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "152": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "154": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "153": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "164": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 1,
+        "Team B": 1
+      },
+      "agreement": 0.5,
+      "reason": "insufficient_samples"
+    },
+    "166": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 1,
+        "Team B": 1
+      },
+      "agreement": 0.5,
+      "reason": "insufficient_samples"
+    },
+    "171": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "168": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "169": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "170": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "167": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "172": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "175": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "176": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "177": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "174": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "178": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "182": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "184": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 1,
+        "Team B": 1
+      },
+      "agreement": 0.5,
+      "reason": "insufficient_samples"
+    },
+    "185": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "183": {
+      "team": "Team B",
+      "usable_samples": 3,
+      "votes": {
+        "Team A": 0,
+        "Team B": 3
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "186": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "187": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "189": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "190": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "195": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "192": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "198": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "199": {
+      "team": "Team A",
+      "usable_samples": 5,
+      "votes": {
+        "Team A": 4,
+        "Team B": 1
+      },
+      "agreement": 0.8,
+      "reason": "assigned"
+    },
+    "200": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "201": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "202": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "205": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "206": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "207": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "204": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "213": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "214": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "216": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "217": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "219": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "220": {
+      "team": "unknown",
+      "usable_samples": 8,
+      "votes": {
+        "Team A": 4,
+        "Team B": 4
+      },
+      "agreement": 0.5,
+      "reason": "low_agreement"
+    },
+    "218": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "223": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "224": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 1,
+        "Team B": 1
+      },
+      "agreement": 0.5,
+      "reason": "insufficient_samples"
+    },
+    "225": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "227": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "228": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "232": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "233": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "234": {
+      "team": "unknown",
+      "usable_samples": 4,
+      "votes": {
+        "Team A": 2,
+        "Team B": 2
+      },
+      "agreement": 0.5,
+      "reason": "low_agreement"
+    },
+    "242": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "241": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "246": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "243": {
+      "team": "Team B",
+      "usable_samples": 8,
+      "votes": {
+        "Team A": 1,
+        "Team B": 7
+      },
+      "agreement": 0.875,
+      "reason": "assigned"
+    },
+    "245": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "247": {
+      "team": "Team B",
+      "usable_samples": 11,
+      "votes": {
+        "Team A": 0,
+        "Team B": 11
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "244": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "248": {
+      "team": "Team A",
+      "usable_samples": 7,
+      "votes": {
+        "Team A": 6,
+        "Team B": 1
+      },
+      "agreement": 0.8571428571428571,
+      "reason": "assigned"
+    },
+    "249": {
+      "team": "unknown",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 2,
+        "Team B": 4
+      },
+      "agreement": 0.6666666666666666,
+      "reason": "low_agreement"
+    },
+    "251": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "253": {
+      "team": "Team B",
+      "usable_samples": 11,
+      "votes": {
+        "Team A": 0,
+        "Team B": 11
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "252": {
+      "team": "Team B",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 0,
+        "Team B": 6
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "256": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "255": {
+      "team": "Team B",
+      "usable_samples": 9,
+      "votes": {
+        "Team A": 2,
+        "Team B": 7
+      },
+      "agreement": 0.7777777777777778,
+      "reason": "assigned"
+    },
+    "270": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "272": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "277": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "281": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "280": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "282": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "283": {
+      "team": "Team A",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 5,
+        "Team B": 1
+      },
+      "agreement": 0.8333333333333334,
+      "reason": "assigned"
+    },
+    "287": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "284": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "286": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "288": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "295": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "297": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "299": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "300": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "298": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "301": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "304": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 2,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "303": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "306": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "305": {
+      "team": "unknown",
+      "usable_samples": 2,
+      "votes": {
+        "Team A": 0,
+        "Team B": 2
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "307": {
+      "team": "Team A",
+      "usable_samples": 7,
+      "votes": {
+        "Team A": 7,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "315": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "317": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "312": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "316": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "318": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "321": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "320": {
+      "team": "Team B",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 0,
+        "Team B": 6
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "322": {
+      "team": "Team A",
+      "usable_samples": 3,
+      "votes": {
+        "Team A": 3,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "323": {
+      "team": "Team A",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 6,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "326": {
+      "team": "Team B",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 1,
+        "Team B": 5
+      },
+      "agreement": 0.8333333333333334,
+      "reason": "assigned"
+    },
+    "325": {
+      "team": "Team B",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 0,
+        "Team B": 6
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "330": {
+      "team": "unknown",
+      "usable_samples": 6,
+      "votes": {
+        "Team A": 2,
+        "Team B": 4
+      },
+      "agreement": 0.6666666666666666,
+      "reason": "low_agreement"
+    },
+    "333": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "335": {
+      "team": "Team B",
+      "usable_samples": 5,
+      "votes": {
+        "Team A": 1,
+        "Team B": 4
+      },
+      "agreement": 0.8,
+      "reason": "assigned"
+    },
+    "349": {
+      "team": "Team A",
+      "usable_samples": 4,
+      "votes": {
+        "Team A": 4,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "351": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "354": {
+      "team": "Team A",
+      "usable_samples": 3,
+      "votes": {
+        "Team A": 3,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "assigned"
+    },
+    "359": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "361": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "362": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "363": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "364": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "367": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "365": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "366": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "368": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 0,
+        "Team B": 1
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "369": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    },
+    "370": {
+      "team": "unknown",
+      "usable_samples": 1,
+      "votes": {
+        "Team A": 1,
+        "Team B": 0
+      },
+      "agreement": 1.0,
+      "reason": "insufficient_samples"
+    }
+  },
+  "metrics": {
+    "player_observations": 4674,
+    "assigned_player_observations": 2767,
+    "assignment_coverage": 0.5919982884039366,
+    "player_tracks": 183,
+    "assigned_player_tracks": 38,
+    "usable_color_samples": 443,
+    "observations_by_role": {
+      "player": 4674,
+      "goalkeeper": 171,
+      "referee": 575
+    },
+    "team_accuracy": null,
+    "accuracy_note": "Requires manual ground truth; coverage is not accuracy."
+  },
+  "limitations": [
+    "Detector role errors are preserved: a referee detected as player may receive a team.",
+    "Colors alone cannot reject every false detection or resolve identity switches."
+  ]
+}

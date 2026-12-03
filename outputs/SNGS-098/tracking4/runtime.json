@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "stage": "runtime_check",
+  "input": {
+    "path": "../SNGS-098.mp4",
+    "width": 1920,
+    "height": 1080,
+    "duration_seconds": 16.8,
+    "frame_count": 420,
+    "declared_frame_count": "420",
+    "average_fps": 25.0,
+    "average_frame_rate": "25/1",
+    "nominal_frame_rate": "25/1",
+    "time_base": "1/12800",
+    "first_timestamp_seconds": 0.0,
+    "last_timestamp_seconds": 16.76,
+    "min_frame_interval_seconds": 0.03999999999999915,
+    "max_frame_interval_seconds": 0.0400000000000027,
+    "variable_frame_timing": false,
+    "normalization_command": null,
+    "path_base": "run_directory"
+  },
+  "model": {
+    "path": "../../../models/soccer-detect-best.pt",
+    "class_names": {
+      "0": "player",
+      "1": "goalkeeper",
+      "2": "referee",
+      "3": "ball"
+    },
+    "selected_class_ids": [
+      0,
+      1,
+      2
+    ],
+    "device": "cpu",
+    "imgsz": 640,
+    "batch": 1,
+    "path_base": "run_directory"
+  },
+  "pitch_model": {
+    "path": "../../../best.pt",
+    "device": "cpu",
+    "task": "pose",
+    "landmark_count": 22,
+    "checks": {
+      "frames_inferred": 1,
+      "predicted_landmarks": 8,
+      "correspondences": 8,
+      "inliers": 8,
+      "inlier_ratio": 1.0,
+      "median_reprojection_error_m": 0.08186308977116857,
+      "valid": true,
+      "inlier_pitch_spread_m": [
+        16.5,
+        54.16
+      ]
+    },
+    "inference_seconds": 0.04794583300827071,
+    "path_base": "run_directory"
+  },
+  "checks": {
+    "frames_inferred": 1,
+    "detections": 9,
+    "inference_seconds": 0.4466876669903286
+  },
+  "versions": {
+    "python": "3.14.7",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "torch": "2.14.1",
+    "torchvision": "0.29.1",
+    "ultralytics": "8.4.175",
+    "opencv-python": "5.0.0.93",
+    "numpy": "2.5.3",
+    "PyYAML": "6.0.3",
+    "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 9.1 Copyright (c) 2007-2026 the FFmpeg developers"
+  },
+  "runtime_seconds": 2.8376920420560054
+}
