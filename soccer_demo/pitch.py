@@ -11,7 +11,7 @@ DEFAULT_LANDMARKS = Path(__file__).resolve().parents[1] / "data/pitchpose/landma
 MIN_LANDMARK_CONFIDENCE = 0.25
 PITCH_OBJECT_CONFIDENCE = 0.001
 RANSAC_THRESHOLD_METERS = 1.5
-MIN_RANSAC_INLIERS = 3
+MIN_RANSAC_INLIERS = 4  # edited
 MIN_PITCH_SPREAD_METERS = 3.0
 
 
@@ -80,6 +80,10 @@ def decode_landmarks(result, landmarks, min_confidence=MIN_LANDMARK_CONFIDENCE):
                 float(confidence[i].sum())
             )
         )
+    elif coordinates.shape[0] == 1:  # edited
+        object_index = 0  # edited
+    else:  # edited
+        raise ValueError("cannot select a pitch pose when multiple poses have no box scores")  # edited
 
     decoded = []
     for landmark, point, score in zip(
@@ -111,7 +115,7 @@ def estimate_homography(predictions, landmarks, threshold_m=RANSAC_THRESHOLD_MET
                         min_confidence=MIN_LANDMARK_CONFIDENCE,
                         min_pitch_spread_m=MIN_PITCH_SPREAD_METERS):
     """Estimate image-pixel to pitch-meter homography; return diagnostics if unusable."""
-    if (threshold_m <= 0 or not 0 <= min_confidence <= 1
+    if (threshold_m <= 0 or min_inliers < 4 or not 0 <= min_confidence <= 1  # edited
             or min_pitch_spread_m <= 0):
         raise ValueError("invalid homography estimation settings")
     coordinates = {landmark["name"]: (landmark["x_m"], landmark["y_m"])

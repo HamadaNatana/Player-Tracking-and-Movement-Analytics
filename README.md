@@ -156,8 +156,12 @@ Frames use zero-based `frame_index`. `timestamp_seconds` is the source presentat
 time in seconds, not wall-clock time. `bbox_xyxy` contains floating-point pixel
 coordinates `[left, top, right, bottom]`, clipped to the input dimensions, with the
 origin at the top-left. These fields are preserved for later calibration.
-Track IDs are local to one run, not real player identities. `pitch_xy_m` is the
-bottom-center of the detector box transformed into pitch meters; it is `null`
+`track_id` is a stable identity local to one run, not a real player identity;
+`tracker_id` preserves the raw BoT-SORT value. Short tracker-ID interruptions
+may be associated using torso appearance, position, and motion. Ambiguous
+matches start a new identity rather than being forced. Ground-truth IDs are
+never used by tracking. `pitch_xy_m` is the bottom-center of the detector box
+transformed into pitch meters; it is `null`
 when the frame homography is invalid. Speed and distance are measured only
 between calibrated positions of the same tracked player/goalkeeper. Steps across
 gaps longer than 0.5 seconds or faster than 12 m/s are not counted; a rejected

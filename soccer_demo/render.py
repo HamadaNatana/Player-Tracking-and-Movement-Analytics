@@ -15,6 +15,7 @@ from .io import probe_video, timestamps
 # Display colors distinguish assignments; they are not the measured jersey colors.
 ROLE_COLORS = {"player": (235, 235, 235), "goalkeeper": (220, 190, 130), "referee": (130, 210, 240)}
 TEAM_COLORS = {"Team A": (255, 180, 30), "Team B": (40, 150, 255)}
+MIN_SPEED_BOX_HEIGHT_PX = 90  # edited: box height at 1080p below which the speed label is hidden
 
 
 def draw_detections(frame, detections, assignments=None):
@@ -41,16 +42,25 @@ def draw_detections(frame, detections, assignments=None):
             team = assignments.get(str(identity), {}).get("team", "unknown")
             if team not in (*TEAM_COLORS, "unknown"):
                 raise ValueError("invalid cached team assignment")
+            if team == "unknown":
+                continue
             color = TEAM_COLORS.get(team, ROLE_COLORS["player"])
             label = f"{team} #{identity}" if identity is not None else "unknown ?"
         if role in {"player", "goalkeeper"}:
-            speed = detection.get("speed_kmh")
-            distance = detection.get("cumulative_distance_m")
-            pitch_xy = detection.get("pitch_xy_m")
+            speed = detection.get(
+                "speed_kmh_ema",
+                detection.get("speed_kmh_smoothed", detection.get("speed_kmh")),
+            )
+            distance = detection.get(
+                "cumulative_distance_m_smoothed",
+                detection.get("cumulative_distance_m"),
+            )
+            pitch_xy = detection.get("pitch_xy_m_smoothed", detection.get("pitch_xy_m"))
             if speed is not None:
                 if not isinstance(speed, (int, float)) or not math.isfinite(speed) or speed < 0:
                     raise ValueError("cached speed must be a non-negative finite value or null")
-                label += f" {speed:.1f}km/h"
+                if (y2 - y1) >= MIN_SPEED_BOX_HEIGHT_PX * height / 1080:  # edited
+                    label += f" {speed:.1f}km/h"  # edited
             if distance is not None:
                 if not isinstance(distance, (int, float)) or not math.isfinite(distance) or distance < 0:
                     raise ValueError("cached distance must be a non-negative finite value or null")

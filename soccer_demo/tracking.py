@@ -8,9 +8,11 @@ import time
 from types import SimpleNamespace
 from uuid import uuid4
 
+from .identity import IdentityAssociator
 from .io import timestamps, write_json
 from .movement import MovementTracker
 from .pitch import estimate_homography, load_landmarks, predict_landmarks, project_point
+from .smoothing import smooth_observations
 
 
 TRACKER_CONFIG = {
@@ -39,7 +41,8 @@ def frame_record(frame_index, timestamp, boxes, tracks, names, width, height,
         if x2 <= x1 or y2 <= y1:
             raise ValueError("detector returned a degenerate box")
         detection = {
-            "track_id": ids.get(index), "class_id": class_id, "class_name": names[class_id],
+            "tracker_id": ids.get(index), "track_id": ids.get(index),
+            "class_id": class_id, "class_name": names[class_id],
             "confidence": confidence, "bbox_xyxy": [x1, y1, x2, y2], "jersey_color_lab": None,
         }
         if calibration is not None:
@@ -71,6 +74,7 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
     pitch_model = None
     landmarks = None
     movement = None
+    identity_associator = IdentityAssociator()
     if pitch_checkpoint is not None:
         pitch_model = YOLO(str(pitch_checkpoint), task="pose").to(device)
         if pitch_model.task != "pose":
@@ -117,6 +121,9 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
                 record = frame_record(frame_index, timestamp, boxes, tracks, names,
                                       metadata["width"], metadata["height"],
                                       homography=homography, calibration=calibration)
+                identity_summary = identity_associator.associate(
+                    record["detections"], frame, timestamp
+                )
                 if movement is not None:
                     for detection in record["detections"]:
                         detection.update(movement.update(detection, timestamp))
@@ -144,6 +151,7 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
         capture.release()
         times.close()
     partial.replace(output / "observations.jsonl")
+    smoothing = smooth_observations(output / "observations.jsonl")
     run_id = str(uuid4())
     teams = assign_teams(output / "observations.jsonl", run_id, grass_filter)
     write_json(output / "teams.json", teams)
@@ -153,11 +161,13 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
         "input": metadata, "model": {**report["model"], "confidence_threshold": 0.1, "iou_threshold": 0.7},
         "pitch_model": report.get("pitch_model"),
         "tracker": TRACKER_CONFIG,
+        "identity_association": identity_summary,
         "conventions": {
             "frame_index": "zero-based decoded frame index",
             "timestamp_seconds": "source presentation timestamp in seconds (not wall time)",
             "bbox_xyxy": "float pixels: left, top, right, bottom; origin top-left; clipped to image bounds",
-            "track_id": "run-local identity, not a real player identity; null means unassigned",
+            "track_id": "stable run-local identity; null means no tracker ID was assigned",
+            "tracker_id": "raw BoT-SORT ID before video-only identity association",
             "jersey_color_lab": "sampled OpenCV 8-bit Lab (L,a,b); null means unsampled or unusable",
             "pitch_xy_m": "player foot-point in pitch meters, or null when frame calibration is unavailable",
             "speed_mps": "distance between accepted pitch positions divided by source timestamp interval",
@@ -167,6 +177,7 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
         "movement_configuration": ({"max_gap_seconds": movement.max_gap_seconds,
                                     "max_speed_mps": movement.max_speed_mps}
                                    if movement is not None else None),
+        "smoothing": smoothing,
         "processing": {**counts, "unique_tracks": len(tracks_seen),
                        "tracks_seen_multiple_frames": sum(n > 1 for n in tracks_seen.values()),
                        "detections_by_class": dict(classes_seen),
