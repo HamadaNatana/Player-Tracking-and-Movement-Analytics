@@ -81,6 +81,7 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
     capture = cv2.VideoCapture(str(video))
     times = timestamps(video)
     target = min(max_frames, metadata["frame_count"]) if max_frames else metadata["frame_count"]
+    device_label = device.upper() if device in {"cpu", "mps"} else f"CUDA:{device}"
     counts = Counter(frames=0, detections=0, empty_frames=0, detections_without_id=0,
                      calibrated_frames=0, uncalibrated_frames=0)
     classes_seen, tracks_seen = Counter(), Counter()
@@ -132,7 +133,7 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
                     else:
                         tracks_seen[track_id] += 1
                 if (frame_index + 1) % 30 == 0:
-                    print(f"Tracked {frame_index + 1}/{target} frames on MPS", flush=True)
+                    print(f"Tracked {frame_index + 1}/{target} frames on {device_label}", flush=True)
             if target == metadata["frame_count"]:
                 ok, _ = capture.read()
                 if ok or next(times, None) is not None:

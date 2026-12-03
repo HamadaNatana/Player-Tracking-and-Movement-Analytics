@@ -46,6 +46,7 @@ def draw_detections(frame, detections, assignments=None):
         if role in {"player", "goalkeeper"}:
             speed = detection.get("speed_kmh")
             distance = detection.get("cumulative_distance_m")
+            pitch_xy = detection.get("pitch_xy_m")
             if speed is not None:
                 if not isinstance(speed, (int, float)) or not math.isfinite(speed) or speed < 0:
                     raise ValueError("cached speed must be a non-negative finite value or null")
@@ -54,6 +55,12 @@ def draw_detections(frame, detections, assignments=None):
                 if not isinstance(distance, (int, float)) or not math.isfinite(distance) or distance < 0:
                     raise ValueError("cached distance must be a non-negative finite value or null")
                 label += f" {distance:.0f}m"
+            if pitch_xy is not None:
+                if (not isinstance(pitch_xy, (list, tuple)) or len(pitch_xy) != 2
+                        or not all(isinstance(value, (int, float)) and math.isfinite(value)
+                                   for value in pitch_xy)):
+                    raise ValueError("cached pitch coordinates must contain two finite meter values or null")
+                label += f" ({pitch_xy[0]:.1f}, {pitch_xy[1]:.1f}m)"
         left, top = round(x1), round(y1)
         right, bottom = min(width - 1, round(x2)), min(height - 1, round(y2))
         cv2.rectangle(frame, (left, top), (right, bottom), color, thickness)

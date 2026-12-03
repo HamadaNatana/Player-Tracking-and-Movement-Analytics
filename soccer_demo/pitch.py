@@ -141,9 +141,14 @@ def estimate_homography(predictions, landmarks, threshold_m=RANSAC_THRESHOLD_MET
 
     import cv2
 
-    matrix, mask = cv2.findHomography(
-        source, target, cv2.RANSAC, threshold_m,
-    )
+    try:
+        matrix, mask = cv2.findHomography(
+            source, target, cv2.RANSAC, threshold_m,
+        )
+    except cv2.error as exc:
+        diagnostics["reason"] = "homography_estimation_error"
+        diagnostics["error"] = str(exc).splitlines()[0]
+        return None, diagnostics
     if matrix is None or mask is None or not np.isfinite(matrix).all():
         diagnostics["reason"] = "homography_estimation_failed"
         return None, diagnostics
