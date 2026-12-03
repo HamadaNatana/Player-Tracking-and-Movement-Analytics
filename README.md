@@ -60,8 +60,9 @@ python -m pip install -r requirements.txt
 ```
 
 The demo was tested with Python 3.14.5 on an Apple M2 MacBook Air. Inference
-requires working PyTorch MPS support; it stops on MPS failure and does not fall
-back to CPU. Decoding, association, clustering, and encoding use CPU normally.
+defaults to PyTorch MPS and stops on MPS failure without falling back to CPU.
+Pass `--device cpu` to run inference on CPU instead. Decoding, association,
+clustering, and encoding use CPU normally.
 FFmpeg and ffprobe must also be on PATH. On macOS, install them with
 `brew install ffmpeg` if needed. The direct Python dependencies are pinned in
 `requirements.txt`; actual runtime versions are recorded in each run.

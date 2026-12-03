@@ -20,7 +20,8 @@ def main(argv=None):
                         help="YOLO-pose pitch-landmark checkpoint")
     parser.add_argument("--output", type=Path, required=True,
                         help="new directory for observations and reports (existing paths are refused)")
-    parser.add_argument("--device", choices=("mps",), default="mps")
+    parser.add_argument("--device", choices=("mps", "cpu"), default="mps",
+                        help="inference device (MPS or CPU; default: mps)")
     parser.add_argument("--check-only", action="store_true", help="check runtime using one frame only")
     parser.add_argument("--max-frames", type=int, help="process only the first N frames")
     parser.add_argument("--no-grass-filter", action="store_true", help="keep green pixels for green kits")
@@ -61,7 +62,8 @@ def main(argv=None):
             write_json(args.output / "runtime.json", report)
             if not args.check_only:
                 summary = export_tracks(args.video, args.model, args.output, report, args.max_frames,
-                                        not args.no_grass_filter, pitch_checkpoint=args.pitch_model)
+                                        not args.no_grass_filter, pitch_checkpoint=args.pitch_model,
+                                        device=args.device)
                 destination = render_cached(args.output, args.output, args.video)
     except (OSError, ValueError, RuntimeError, ImportError, KeyError, TypeError) as exc:
         print(f"soccer_demo: {exc}", file=sys.stderr)

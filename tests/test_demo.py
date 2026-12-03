@@ -57,16 +57,18 @@ class RuntimeTests(unittest.TestCase):
             video, model, output = root / "input.mov", root / "model.pt", root / "output"
             video.write_bytes(b"video")
             model.write_bytes(b"model")
-            args = ["--video", str(video), "--model", str(model), "--output", str(output), "--check-only"]
+            args = ["--video", str(video), "--model", str(model), "--output", str(output),
+                    "--check-only", "--device", "cpu"]
             with patch("soccer_demo.cli.check_runtime", side_effect=RuntimeError("MPS unavailable")), \
                     redirect_stderr(io.StringIO()) as error:
                 self.assertEqual(main(args), 1)
             self.assertIn("MPS unavailable", error.getvalue())
             self.assertFalse(output.exists())
             report = {"stage": "runtime_check", "input": {"path": str(video)}, "model": {"path": str(model)}}
-            with patch("soccer_demo.cli.check_runtime", return_value=report), \
+            with patch("soccer_demo.cli.check_runtime", return_value=report) as check, \
                     redirect_stdout(io.StringIO()):
                 self.assertEqual(main(args), 0)
+            check.assert_called_once_with(video, model, "cpu", pitch_checkpoint=Path("best.pt"))
             original = (output / "runtime.json").read_text()
             with patch("soccer_demo.cli.check_runtime") as check, \
                     redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):

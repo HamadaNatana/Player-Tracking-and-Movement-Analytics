@@ -52,7 +52,7 @@ def frame_record(frame_index, timestamp, boxes, tracks, names, width, height,
 
 
 def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filter=True,
-                  pitch_checkpoint=None):
+                  pitch_checkpoint=None, device="mps"):
     import cv2
     import torch
     from ultralytics import YOLO
@@ -63,16 +63,16 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
     metadata = report["input"]
     if metadata["variable_frame_timing"]:
         raise ValueError("tracking requires constant frame timing")
-    if not torch.backends.mps.is_available():
+    if device == "mps" and not torch.backends.mps.is_available():
         raise RuntimeError("MPS became unavailable; no CPU fallback was run")
-    model = YOLO(str(checkpoint), task="detect").to("mps")
+    model = YOLO(str(checkpoint), task="detect").to(device)
     names = {int(key): value for key, value in model.names.items()}
     classes = [key for key, value in names.items() if value in {"player", "goalkeeper", "referee"}]
     pitch_model = None
     landmarks = None
     movement = None
     if pitch_checkpoint is not None:
-        pitch_model = YOLO(str(pitch_checkpoint), task="pose").to("mps")
+        pitch_model = YOLO(str(pitch_checkpoint), task="pose").to(device)
         if pitch_model.task != "pose":
             raise ValueError("pitch checkpoint must be a pose model")
         landmarks = load_landmarks()
@@ -98,19 +98,19 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
                 if timestamp is None:
                     raise RuntimeError("video has fewer timestamps than decoded frames")
                 result = model.predict(
-                    frame, device="mps", batch=1, imgsz=640, conf=0.1, iou=0.7,
+                    frame, device=device, batch=1, imgsz=640, conf=0.1, iou=0.7,
                     classes=classes, save=False, verbose=False)[0]
-                if next(model.model.parameters()).device.type != "mps":
-                    raise RuntimeError("model left MPS; stopping without CPU fallback")
+                if next(model.model.parameters()).device.type != device:
+                    raise RuntimeError(f"model left {device}; stopping")
                 boxes = result.boxes.cpu().numpy()
                 # Update even on empty frames so lost tracks age and camera motion stays current.
                 tracks = tracker.update(boxes, frame)
                 homography = None
                 calibration = None
                 if pitch_model is not None:
-                    predictions = predict_landmarks(pitch_model, frame, landmarks, device="mps")
-                    if next(pitch_model.model.parameters()).device.type != "mps":
-                        raise RuntimeError("pitch model left MPS; stopping without CPU fallback")
+                    predictions = predict_landmarks(pitch_model, frame, landmarks, device=device)
+                    if next(pitch_model.model.parameters()).device.type != device:
+                        raise RuntimeError(f"pitch model left {device}; stopping")
                     homography, calibration = estimate_homography(predictions, landmarks)
                     counts["calibrated_frames" if calibration["valid"] else "uncalibrated_frames"] += 1
                 record = frame_record(frame_index, timestamp, boxes, tracks, names,
@@ -137,7 +137,8 @@ def export_tracks(video, checkpoint, output, report, max_frames=None, grass_filt
                 ok, _ = capture.read()
                 if ok or next(times, None) is not None:
                     raise RuntimeError("decoded frame count differs from preflight metadata")
-        torch.mps.synchronize()
+        if device == "mps":
+            torch.mps.synchronize()
     finally:
         capture.release()
         times.close()
